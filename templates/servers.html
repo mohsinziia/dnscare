@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, pill, command %}
+{% block title %}{{ 'Name servers · ' ~ result.domain if result else 'Name server analyzer' }}{% endblock %}
+
+{% block content %}
+<section class="page-head">
+  <div class="container">
+    <p class="meta">Authoritative servers</p>
+    <h1 style="margin-top:var(--space-2)">Name server analyzer</h1>
+    <p class="lead" style="margin-top:var(--space-3)">Ordinary lookups go through resolvers and caches. This asks every name server of the domain directly, three times each, and checks that they agree.</p>
+    <form action="{{ url_for('servers_page') }}" method="get" class="add-form" style="margin-top:var(--space-6);max-width:620px" data-loading="Asking the name servers for {domain} directly…" novalidate>
+      <div class="field">
+        <label for="domain">Domain name</label>
+        <input class="input input-mono" id="domain" name="domain" type="text" value="{{ value }}" placeholder="example.com" autocomplete="off" spellcheck="false" {% if error %}aria-invalid="true" aria-describedby="srv-error"{% endif %}>
+      </div>
+      <button class="btn btn-primary" type="submit">{{ icon('server') }}Analyze</button>
+    </form>
+    {% if error %}<p class="helper-error" id="srv-error" role="alert" style="margin-top:var(--space-3)">{{ icon('x-circle') }}{{ error }}</p>{% endif %}
+    {% if not result %}<div class="try"><span>Try</span>{% for d in EXAMPLES[:2] %}<a href="{{ url_for('servers_page', domain=d) }}" data-loading-link="{{ d }}" data-loading-kind="servers">{{ d }}</a>{% endfor %}</div>{% endif %}
+  </div>
+</section>
+
+{% if result %}
+<div class="container" style="padding-block:var(--space-10) var(--space-16)">
+  {% if not result.applicable %}
+  <div class="banner tone-info" role="status">
+    {{ icon('info') }}
+    <div><div class="banner-title">Nothing to analyze</div><div class="banner-body">{{ result.reason }}</div></div>
+  </div>
+  {% else %}
+  {% set sm = status_meta(result.status) %}
+  {% set serials = result.servers|map(attribute='serial')|reject('none')|unique|list %}
+  {% set counts = {'error':0,'warning':0} %}
+  {% for f in result.findings %}{% if f.severity in counts %}{% if counts.update({f.severity: counts[f.severity] + 1}) %}{% endif %}{% endif %}{% endfor %}
+
+  <div class="status-card tone-{{ sm.tone }}" role="status">
+    <div class="row row-between">
+      <span class="label-big">{{ icon(sm.icon) }}{{ sm.label }}</span>
+      <span class="meta num">{{ result.servers|length }} name server{{ 's' if result.servers|length != 1 }} · {{ result.networks }} network{{ 's' if result.networks != 1 }} · {{ '%.1f'|format(result.duration_ms / 1000) }} s</span>
+    </div>
+    <p class="verdict">
+      {% if result.status == 'Healthy' %}All {{ result.servers|length }} servers answered authoritatively{% if serials|length == 1 %} with serial {{ serials[0] }}{% endif %}.
+      {% else %}{{ (result.findings|selectattr('severity','in',['error','warning'])|first).title }}{% set more = counts.error + counts.warning - 1 %}{% if more %}, and {{ more }} more issue{{ 's' if more != 1 }}{% endif %}.{% endif %}
+    </p>
+  </div>
+
+  <div class="card card-flush" style="margin-top:var(--space-6)">
+    <div class="card-head"><h2 class="side-title" style="margin:0">Name servers for {{ result.domain }}</h2><span class="meta">SOA asked 3× per server, recursion off</span></div>
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Name server</th><th>Status</th><th>AA flag</th><th>SOA serial</th><th>Probes</th><th class="r">Avg latency</th><th>Network</th></tr></thead>
+        <tbody>
+        {% for s in result.servers %}
+        {% set m = server_meta(s.status) %}
+        <tr class="{{ 'is-mismatch' if serials|length > 1 and s.serial is not none and s.serial != serials|max }}">
+          <td data-label="Name server"><div><span class="resolver-name mono">{{ s.name }}</span><span class="resolver-ip">{{ s.ip or 'no address' }}</span>
+            {% if not s.in_parent %}<span class="chip">Zone only</span>{% elif not s.in_child %}<span class="chip">Parent only</span>{% endif %}</div></td>
+          <td data-label="Status">{{ pill(m) }}{% if s.error %}<span class="resolver-ip" style="margin-top:var(--space-1)">{{ s.error }}</span>{% endif %}</td>
+          <td data-label="AA flag">{% if s.status in ('failed','unresolved') %}<span class="none">—</span>{% elif s.aa %}{{ pill({'tone':'success','icon':'check-circle','label':'Set'}) }}{% else %}{{ pill({'tone':'error','icon':'x-circle','label':'Not set'}) }}{% endif %}</td>
+          <td data-label="SOA serial" class="mono num">{{ s.serial if s.serial is not none else '—' }}</td>
+          <td data-label="Probes"><span class="mono" role="img" aria-label="{{ s.probes|length - s.loss }} of {{ s.probes|length }} probes answered">{% for p in s.probes %}{{ '●' if p.ok else '○' }}{% endfor %}</span> <span class="meta num">{{ s.probes|length - s.loss }}/{{ s.probes|length }}</span></td>
+          <td data-label="Latency" class="r mono num">{% if s.avg_ms is not none %}{{ s.avg_ms }} ms{% else %}<span class="none">—</span>{% endif %}</td>
+          <td data-label="Network" class="mono">{{ s.net or '—' }}</td>
+        </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card card-flush" style="margin-top:var(--space-4)">
+    <div class="card-head"><h2 class="side-title" style="margin:0">Delegation: parent vs zone</h2>
+      {% if result.parent_ns == result.child_ns %}{{ pill({'tone':'success','icon':'check-circle','label':'Match'}) }}{% else %}{{ pill({'tone':'warning','icon':'alert-triangle','label':'Mismatch'}) }}{% endif %}</div>
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Name server</th><th>Listed by the parent (registry)</th><th>Listed in the zone itself</th></tr></thead>
+        <tbody>
+        {% for s in result.servers %}
+        <tr><td data-label="Name server" class="mono">{{ s.name }}</td>
+          <td data-label="Parent">{% if s.in_parent %}{{ pill({'tone':'success','icon':'check-circle','label':'Listed'}) }}{% else %}{{ pill({'tone':'warning','icon':'alert-triangle','label':'Missing'}) }}{% endif %}</td>
+          <td data-label="Zone">{% if s.in_child %}{{ pill({'tone':'success','icon':'check-circle','label':'Listed'}) }}{% else %}{{ pill({'tone':'warning','icon':'alert-triangle','label':'Missing'}) }}{% endif %}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <h2 class="side-title" style="margin:var(--space-8) 0 var(--space-4)">Findings</h2>
+  {% for f in result.findings %}
+  {% set fm = severity_meta(f.severity) %}
+  <article class="finding">
+    <header class="finding-head">
+      {{ pill(fm) }}{% if f.code %}<span class="code-badge tone-{{ fm.tone }}">{{ f.code }}</span>{% endif %}
+      <h3 class="finding-title">{{ f.title }}</h3><span class="finding-id">{{ f.id }}</span>
+    </header>
+    <dl>
+      <div><dt>What happened</dt><dd>{{ f.explanation }}</dd></div>
+      {% if f.fix %}<div><dt>How to fix</dt><dd>{{ f.fix }}</dd></div>{% endif %}
+    </dl>
+    {% if f.command or f.evidence %}
+    <details class="disclosure"><summary>{{ icon('chevron') }}Evidence and diagnostic command</summary>
+      <div class="disclosure-body">
+        {% if f.evidence %}<ul class="evidence">{% for e in f.evidence %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+        {% if f.command %}{{ command(f.command) }}{% endif %}
+      </div></details>
+    {% endif %}
+  </article>
+  {% endfor %}
+  {% endif %}
+</div>
+{% endif %}
+{% endblock %}

@@ -49,6 +49,20 @@ def query_meta(status):
     return {"tone": tone, "icon": icon, "label": label, "empty": empty}
 
 
+SERVER_META = {
+    "healthy": ("success", "check-circle", "Healthy"),
+    "unstable": ("warning", "alert-triangle", "Unstable"),
+    "lame": ("error", "x-circle", "Lame"),
+    "failed": ("error", "x-circle", "No response"),
+    "unresolved": ("error", "x-circle", "No address"),
+}
+
+
+def server_meta(status):
+    tone, icon, label = SERVER_META.get(status, SERVER_META["failed"])
+    return {"tone": tone, "icon": icon, "label": label}
+
+
 def latency_tone(ms):
     return "success" if ms < 100 else "warning" if ms < 300 else "error"
 

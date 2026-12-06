@@ -5,11 +5,13 @@ import secrets
 from flask import (Flask, flash, jsonify, redirect, render_template, request,
                    url_for)
 
+import authns
 import db
 import hierarchy
 import monitor
 import present
 from checker import run_check
+from authns import analyze as run_servers
 from hierarchy import trace as run_trace
 from utils import (InvalidDomain, RateLimiter, ago, fmt_time, to_unicode,
                    validate_domain)
@@ -27,7 +29,7 @@ EXAMPLES = ["google.com", "example.com", "thisdomaindoesnotexist12345.com"]
 # ----------------------------------------------------------- template glue
 app.jinja_env.filters.update(fmt_time=fmt_time, ago=ago, display=to_unicode)
 app.jinja_env.globals.update(
-    status_meta=present.status_meta, severity_meta=present.severity_meta,
+    server_meta=present.server_meta, status_meta=present.status_meta, severity_meta=present.severity_meta,
     query_meta=present.query_meta, INTERVALS=INTERVALS, EXAMPLES=EXAMPLES,
     STAGE_INFO=hierarchy.STAGE_INFO, TRACE_TYPES=hierarchy.TRACE_TYPES)
 
@@ -109,6 +111,33 @@ def api_trace():
     if _limited():
         return jsonify(error="Rate limit: 10 checks per minute."), 429
     return jsonify(run_trace(domain, _trace_type()))
+
+
+@app.get("/servers")
+def servers_page():
+    raw = request.args.get("domain", "")
+    if not raw.strip():
+        return render_template("servers.html", result=None, error=None, value="")
+    try:
+        domain = validate_domain(raw)
+    except InvalidDomain as exc:
+        return render_template("servers.html", result=None, error=str(exc), value=raw), 400
+    if _limited():
+        return render_template("error.html", code=429, title="Slow down a little",
+                               message="Manual checks are limited to 10 per minute."), 429
+    return render_template("servers.html", result=run_servers(domain), error=None,
+                           value=to_unicode(domain))
+
+
+@app.get("/api/servers")
+def api_servers():
+    try:
+        domain = validate_domain(request.args.get("domain", ""))
+    except InvalidDomain as exc:
+        return jsonify(error=str(exc)), 400
+    if _limited():
+        return jsonify(error="Rate limit: 10 checks per minute."), 429
+    return jsonify(run_servers(domain))
 
 
 @app.get("/api/check")

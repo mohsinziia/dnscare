@@ -71,8 +71,9 @@
     var link = e.target.closest('[data-loading-link]');
     if (link && !e.metaKey && !e.ctrlKey && !e.shiftKey) {
       var name = link.getAttribute('data-loading-link');
-      showLoading(link.getAttribute('data-loading-kind') === 'trace'
-        ? 'Tracing ' + name + ' from the root servers…'
+      var kind = link.getAttribute('data-loading-kind');
+      showLoading(kind === 'trace' ? 'Tracing ' + name + ' from the root servers…'
+        : kind === 'servers' ? 'Asking the name servers for ' + name + ' directly…'
         : 'Checking ' + name + ' on 4 resolvers…');
     }
   });

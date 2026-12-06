@@ -40,6 +40,7 @@
     <symbol id="i-route" viewBox="0 0 24 24"><circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/></symbol>
     <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></symbol>
     <symbol id="i-moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></symbol>
+    <symbol id="i-server" viewBox="0 0 24 24"><rect width="20" height="8" x="2" y="2" rx="2"/><rect width="20" height="8" x="2" y="14" rx="2"/><path d="M6 6h.01M6 18h.01"/></symbol>
     <symbol id="i-loader" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-6.22-8.56"/></symbol>
   </defs>
 </svg>
@@ -53,6 +54,7 @@
     <nav class="nav-links" aria-label="Primary">
       <a class="nav-link" href="{{ url_for('index') }}" {% if request.endpoint in ('index','check','snapshot') %}aria-current="page"{% endif %}>Check</a>
       <a class="nav-link" href="{{ url_for('trace_page') }}" {% if request.endpoint == 'trace_page' %}aria-current="page"{% endif %}>Trace</a>
+      <a class="nav-link" href="{{ url_for('servers_page') }}" {% if request.endpoint == 'servers_page' %}aria-current="page"{% endif %}>Servers</a>
       <a class="nav-link" href="{{ url_for('monitor_page') }}" {% if request.endpoint in ('monitor_page','domain_page') %}aria-current="page"{% endif %}>Monitor</a>
       <a class="nav-link" href="{{ url_for('index') }}#concepts">Failure guide</a>
     </nav>

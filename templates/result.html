@@ -53,6 +53,12 @@
     </div>
 
     <div class="card">
+      <h2 class="side-title">Name servers</h2>
+      <p class="muted" style="font-size:14px">Ask each authoritative server directly: lame delegation, SOA serials, parent and zone agreement.</p>
+      <div class="alias"><a class="btn btn-secondary" href="{{ url_for('servers_page', domain=r.domain) }}" data-loading-link="{{ r.domain_display }}" data-loading-kind="servers">{{ icon('server') }}Analyze servers</a></div>
+    </div>
+
+    <div class="card">
       <h2 class="side-title">Resolvers</h2>
       {% for m in v.matrix %}
       <div class="mx-row">

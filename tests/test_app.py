@@ -118,3 +118,24 @@ def test_trace_page_renders_steps(monkeypatch):
         assert text in html, text
     data = c.get("/api/trace?domain=example.com").get_json()
     assert data["ok"] and [s["kind"] for s in data["steps"]] == ["root", "tld", "authoritative"]
+
+
+def test_servers_page_and_api(monkeypatch):
+    from test_authns import reply, run, trace_ok
+    result = run({"192.0.2.1": reply(2026120601), "198.51.100.1": reply(2026120500)}, trace_fn=trace_ok())
+    monkeypatch.setattr(app_module, "run_servers", lambda d: result)
+    c = client(monkeypatch)
+    assert b"Name server analyzer" in c.get("/servers").data
+    assert c.get("/servers?domain=1.2.3.4").status_code == 400
+    html = c.get("/servers?domain=example.com").get_data(as_text=True)
+    for text in ("ns1.example.com", "SOA serial numbers differ", "2026120500", "Delegation: parent vs zone"):
+        assert text in html, text
+    data = c.get("/api/servers?domain=example.com").get_json()
+    assert data["applicable"] and {f["id"] for f in data["findings"]} == {"R17"}
+
+
+def test_servers_page_not_applicable(monkeypatch):
+    monkeypatch.setattr(app_module, "run_servers", lambda d: {
+        "domain": d, "applicable": False, "reason": "This name has no NS records of its own."})
+    html = client(monkeypatch).get("/servers?domain=www.example.com").get_data(as_text=True)
+    assert "Nothing to analyze" in html and "no NS records of its own" in html
