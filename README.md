@@ -27,6 +27,8 @@ resolvers (campus Wi-Fi, firewalls). Try a phone hotspot.
 | `/api/check?domain=` | Same check as JSON |
 | `/trace?domain=&type=` | DNS hierarchy trace: root → TLD → authoritative → answer |
 | `/api/trace?domain=&type=` | Same trace as JSON |
+| `/servers?domain=` | Authoritative name server analyzer (R16–R21) |
+| `/api/servers?domain=` | Same analysis as JSON |
 | `/monitor` | Watch list, 24 h alert banner, add form |
 | `/domain/<domain>` | Event log, status timeline, last 50 snapshots |
 | `/snapshot/<id>` | A stored result, rendered like a live check |
@@ -39,12 +41,13 @@ checker.py    dnspython queries (thread pool) -> result dict -> rules.evaluate
 rules.py      R1..R15, one small function each (docstring = rule)
 monitor.py    diff(old, new), check_and_record(), APScheduler tick
 db.py         SQLite: watched_domains, snapshots, events
+authns.py      name server analyzer: probes every NS directly (AA flag, SOA serial, loss, networks)
 hierarchy.py  iterative resolution trace (real non-recursive queries, injectable network for tests)
 present.py    result dict -> template view model (pure, testable)
 utils.py      domain cleaning/validation (IDNA), time helpers, RateLimiter
 resolvers.py  the resolver list (one line to add or remove one)
 templates/, static/style.css, static/app.js
-tests/        test_utils, test_rules, test_monitor_diff, test_hierarchy, test_app
+tests/        test_utils, test_rules, test_monitor_diff, test_hierarchy, test_authns, test_app
 ```
 
 Web requests and the scheduler share `run_check(domain)`, so there is one piece of
@@ -81,6 +84,16 @@ domain's authoritative servers, read the answer. Each query is sent with
 recursion off straight to that server, so referrals, glue records, the AA flag
 and per-step latency are real. Unreachable or lame servers are skipped and shown;
 a referral loop is stopped. Needs outbound UDP/TCP port 53 to the root servers.
+
+## Name server analyzer (Servers page)
+
+Finds the delegation with the hierarchy trace, then sends each name server three
+non-recursive SOA queries. Rules: **R16** lame/unreachable server (no answer or no AA flag),
+**R17** SOA serial mismatch, **R18** parent and zone NS sets differ, **R19** all servers in one /24,
+**R20** unstable server (some probes lost), **R21** NS hostname without an address. A name that is
+not a zone apex (for example `www.example.com`) is reported as not applicable. Limits: one IPv4 per
+server, "different networks" means different /24 blocks (no ASN lookup), and a serial mismatch
+right after a change can be normal propagation.
 
 ## UI notes (Oxide Design System)
 
