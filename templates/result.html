@@ -1,0 +1,163 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, pill, rec, copy, value, command %}
+{% block title %}{{ r.domain_display }} — {{ r.status }}{% endblock %}
+
+{% block content %}
+<section class="page-head">
+  <div class="container">
+    <div class="row row-between" style="align-items:flex-start">
+      <div>
+        <p class="meta">{% if snapshot %}Saved snapshot{% else %}DNS check{% endif %}</p>
+        <h1 class="mono-heading" style="margin-top:var(--space-2)">{{ r.domain_display }}</h1>
+        {% if r.domain_display != r.domain %}<p class="meta mono" style="margin-top:var(--space-1)">{{ r.domain }}</p>{% endif %}
+        <div class="meta-row">
+          <span>Checked {{ r.checked_at|fmt_time }}</span>
+          <span>Took {{ '%.1f'|format(r.duration_ms / 1000) }} s</span>
+          <span>{{ r.resolvers|length }} resolvers</span>
+          {% if v.cname_target %}<span>Alias of <code>{{ v.cname_target }}</code></span>{% endif %}
+        </div>
+      </div>
+      <div class="row">
+        <a class="btn btn-secondary" href="{{ url_for('check', domain=r.domain) }}" data-loading-link="{{ r.domain_display }}">{{ icon('refresh') }}Check again</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="container grid-12 workspace">
+  <aside class="col-4 sidebar" aria-label="Actions and resolvers">
+    <div class="card">
+      <h2 class="side-title">Watch this domain</h2>
+      {% if watch %}
+        <p class="muted" style="font-size:14px">Re-checked every {{ watch.interval_min }} minutes. Changes are logged on the domain page.</p>
+        <div class="alias"><a class="btn btn-secondary btn-sm" href="{{ url_for('domain_page', domain=r.domain) }}">{{ icon('activity') }}View history</a></div>
+      {% else %}
+        <p class="muted" style="font-size:14px">Re-check on a schedule and get an alert when records or status change.</p>
+        <form method="post" action="{{ url_for('monitor_add') }}" class="add-form" style="margin-top:var(--space-4)">
+          <input type="hidden" name="domain" value="{{ r.domain }}">
+          <div class="field" style="min-width:0">
+            <label for="interval">Check every</label>
+            <select class="select" id="interval" name="interval_min">
+              {% for m in INTERVALS %}<option value="{{ m }}" {% if m == 15 %}selected{% endif %}>{{ m }} minutes</option>{% endfor %}
+            </select>
+          </div>
+          <button class="btn btn-primary btn-lg" type="submit">{{ icon('eye') }}Watch this domain</button>
+        </form>
+      {% endif %}
+    </div>
+
+    <div class="card">
+      <h2 class="side-title">How was it resolved?</h2>
+      <p class="muted" style="font-size:14px">Follow the lookup from the root servers down to the authoritative server, step by step.</p>
+      <div class="alias"><a class="btn btn-secondary" href="{{ url_for('trace_page', domain=r.domain) }}" data-loading-link="{{ r.domain_display }}" data-loading-kind="trace">{{ icon('route') }}Trace the lookup</a></div>
+    </div>
+
+    <div class="card">
+      <h2 class="side-title">Resolvers</h2>
+      {% for m in v.matrix %}
+      <div class="mx-row">
+        <div><span class="resolver-name">{{ m.resolver.name }}</span><span class="resolver-ip">{{ m.resolver.ip }}</span></div>
+        {{ pill(m.meta) }}
+        <div class="lat tone-{{ m.tone }}">
+          <div class="lat-bar"><i style="width:{{ m.bar }}%"></i></div>
+          <span class="lat-val">{% if m.avg is not none %}{{ m.avg }} ms{% else %}No response{% endif %}</span>
+        </div>
+      </div>
+      {% endfor %}
+      <p class="helper" style="margin-top:var(--space-4)">Average response time across the record types that answered.</p>
+    </div>
+  </aside>
+
+  <div class="col-8">
+    <div class="status-card tone-{{ v.status.tone }}" role="status">
+      <div class="row row-between">
+        <span class="label-big">{{ icon(v.status.icon) }}{{ v.status.label }}</span>
+        <span class="meta num">{{ r.checked_at|fmt_time }} · {{ r.resolvers|length }} resolvers</span>
+      </div>
+      <p class="verdict">{{ v.verdict }}</p>
+      <div class="counts">
+        {% for sev, word in (('error','error'),('warning','warning'),('info','note')) %}{% if v.counts[sev] %}{{ pill(severity_meta(sev), text=(v.counts[sev]|string ~ ' ' ~ word ~ ('s' if v.counts[sev] != 1 else ''))) }}{% endif %}{% endfor %}
+        {% if v.mismatches %}{{ pill({'tone':'warning','icon':'alert-triangle','label':'Mismatch'}, text='Mismatch: ' ~ v.mismatches|join(', ')) }}{% endif %}
+      </div>
+    </div>
+
+    <div style="margin-top:var(--space-8)">
+      <div class="tabs" role="tablist" aria-label="Result sections" data-tabs>
+        <button class="tab" role="tab" id="tab-findings" aria-controls="panel-findings" aria-selected="true" type="button">Findings<span class="chip">{{ v.findings|length }}</span></button>
+        <button class="tab" role="tab" id="tab-records" aria-controls="panel-records" aria-selected="false" type="button">Records<span class="chip">{{ v.tables|length }}</span></button>
+        <button class="tab" role="tab" id="tab-raw" aria-controls="panel-raw" aria-selected="false" type="button">Raw output</button>
+      </div>
+
+      <section id="panel-findings" data-panel role="tabpanel" aria-labelledby="tab-findings">
+        <h2 class="panel-title">Findings</h2>
+        {% for f in v.findings %}
+        <article class="finding">
+          <header class="finding-head">
+            {{ pill(f.meta) }}
+            {% if f.code %}<span class="code-badge tone-{{ f.meta.tone }}">{{ f.code }}</span>{% endif %}
+            <h3 class="finding-title">{{ f.title }}</h3>
+            <span class="finding-id">{{ f.id }}</span>
+          </header>
+          <dl>
+            <div><dt>What happened</dt><dd>{{ f.explanation }}</dd></div>
+            {% if f.fix %}<div><dt>How to fix</dt><dd>{{ f.fix }}</dd></div>{% endif %}
+          </dl>
+          {% if f.command or f.evidence %}
+          <details class="disclosure">
+            <summary>{{ icon('chevron') }}Evidence and diagnostic command</summary>
+            <div class="disclosure-body">
+              {% if f.evidence %}<ul class="evidence">{% for e in f.evidence %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+              {% if f.command %}{{ command(f.command) }}{% endif %}
+            </div>
+          </details>
+          {% endif %}
+        </article>
+        {% endfor %}
+      </section>
+
+      <section id="panel-records" data-panel role="tabpanel" aria-labelledby="tab-records" hidden>
+        <h2 class="panel-title">Records</h2>
+        {% for t in v.tables %}
+        <article class="card card-flush">
+          <header class="card-head">
+            <div class="row">{{ rec(t.key) }}<span class="muted" style="font-size:14px">{{ t.info }}</span></div>
+            {% if t.mismatch %}{{ pill({'tone':'warning','icon':'alert-triangle','label':'Mismatch'}) }}
+            {% else %}<span class="meta num">{{ t.answers }} of {{ t.rows|length }} answered</span>{% endif %}
+          </header>
+          <div class="table-wrap">
+            <table class="table table-records">
+              <thead><tr><th>Resolver</th><th>Status</th><th>Values</th><th class="r">TTL</th><th class="r">Latency</th></tr></thead>
+              <tbody>
+              {% for row in t.rows %}
+              <tr class="{{ 'is-mismatch' if t.mismatch and row.o.status == 'OK' }}">
+                <td data-label="Resolver"><div><span class="resolver-name">{{ row.resolver.name }}</span><span class="resolver-ip">{{ row.resolver.ip }}</span></div></td>
+                <td data-label="Status">{{ pill(row.meta) }}</td>
+                <td data-label="Values">
+                  {% if row.o['values'] and row.o.status == 'OK' %}<div class="vals">{% for val in row.o['values'] %}{{ value(val) }}{% endfor %}</div>
+                  {% else %}<span class="none">{{ row.meta.empty }}</span>{% endif %}
+                </td>
+                <td data-label="TTL" class="r mono num">{% if row.o.ttl is not none %}{{ row.o.ttl }} s{% else %}<span class="none">—</span>{% endif %}</td>
+                <td data-label="Latency" class="r"><span class="lat-val tone-{{ row.latency_tone }}" style="color:var(--tone)">{{ row.o.latency_ms }} ms</span></td>
+              </tr>
+              {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </article>
+        {% endfor %}
+      </section>
+
+      <section id="panel-raw" data-panel role="tabpanel" aria-labelledby="tab-raw" hidden>
+        <h2 class="panel-title">Raw output</h2>
+        <p class="meta" style="margin-bottom:var(--space-4)">Rebuilt from the stored resolver responses in the style of <code>dig</code>. Run the commands yourself to confirm.</p>
+        {% for t in v.traces %}
+        <div style="margin-bottom:var(--space-4)">
+          <div class="row" style="margin-bottom:var(--space-2)">{{ rec(t.key) }}</div>
+          <div class="terminal">{{ copy(t.text, 'Copy output') }}<pre>{{ t.text }}</pre></div>
+        </div>
+        {% endfor %}
+      </section>
+    </div>
+  </div>
+</div>
+{% endblock %}

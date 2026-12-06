@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, pill %}
+{% block title %}Monitor{% endblock %}
+{% block head %}<meta http-equiv="refresh" content="60">{% endblock %}
+
+{% block content %}
+<section class="page-head">
+  <div class="container">
+    <h1>Monitor</h1>
+    <p class="lead" style="margin-top:var(--space-3)">DNSCARE re-checks each watched domain on its own schedule and logs what changed. This page refreshes every minute.</p>
+  </div>
+</section>
+
+<div class="container band-tight stack" style="padding-block:var(--space-10) var(--space-16)">
+  {% if alerts %}
+  {% set tone = 'error' if has_errors else 'warning' %}
+  <div class="banner tone-{{ tone }}" role="alert">
+    {{ icon('x-circle' if has_errors else 'alert-triangle') }}
+    <div style="flex:1">
+      <div class="banner-title">{{ alerts|length }} alert{{ 's' if alerts|length != 1 }} in the last 24 hours</div>
+      <ul>
+        {% for e in alerts[:6] %}
+        <li><strong class="mono">{{ e.domain }}</strong> · {{ e.message }} <span class="meta">({{ e.detected_at|ago }})</span></li>
+        {% endfor %}
+      </ul>
+      {% if alerts|length > 6 %}<p class="banner-body" style="margin-top:var(--space-2)">Plus {{ alerts|length - 6 }} more. Open a domain to see its full log.</p>{% endif %}
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="summary-grid">
+    <div class="card stat">
+      <div class="stat-num">{{ rows|length }}</div>
+      <div class="stat-label">Domains watched</div>
+    </div>
+    <div class="card stat">
+      <div class="stat-num">{{ counts['Healthy'] }}</div>
+      <div class="stat-label">Healthy right now</div>
+      <div class="stat-split">
+        {% if counts['Needs attention'] %}{{ pill(status_meta('Needs attention'), text=counts['Needs attention']|string ~ ' need attention') }}{% endif %}
+        {% if counts['Broken'] %}{{ pill(status_meta('Broken'), text=counts['Broken']|string ~ ' broken') }}{% endif %}
+      </div>
+    </div>
+    <div class="card stat">
+      <div class="stat-num">{{ events|length }}</div>
+      <div class="stat-label">Changes in the last 24 hours</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2 class="side-title">Add a domain</h2>
+    <form method="post" action="{{ url_for('monitor_add') }}" class="add-form" data-loading="Adding {domain} and running its first check…">
+      <div class="field">
+        <label for="add-domain">Domain name</label>
+        <input class="input input-mono" id="add-domain" name="domain" type="text" placeholder="example.com" autocomplete="off" spellcheck="false" required>
+      </div>
+      <div class="field" style="flex:none;min-width:0">
+        <label for="add-interval">Check every</label>
+        <select class="select" id="add-interval" name="interval_min">
+          {% for m in INTERVALS %}<option value="{{ m }}" {% if m == 15 %}selected{% endif %}>{{ m }} minutes</option>{% endfor %}
+        </select>
+      </div>
+      <button class="btn btn-primary btn-lg" type="submit">{{ icon('plus') }}Add to watch list</button>
+    </form>
+  </div>
+
+  <div class="card card-flush">
+    <div class="card-head"><h2 class="side-title" style="margin:0">Watch list</h2></div>
+    {% if rows %}
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Domain</th><th>Status</th><th>Last checked</th><th>Interval</th><th class="r">Actions</th></tr></thead>
+        <tbody>
+        {% for w in rows %}
+        <tr>
+          <td data-label="Domain"><a class="domain-link" href="{{ url_for('domain_page', domain=w.domain) }}">{{ w.domain|display }}</a></td>
+          <td data-label="Status">{% if w.last_status %}{{ pill(status_meta(w.last_status)) }}{% else %}{{ pill({'tone':'pending','icon':'clock','label':'Pending'}) }}{% endif %}</td>
+          <td data-label="Last checked"><span class="num">{{ w.last_checked|ago }}</span><span class="meta" style="display:block">{{ w.last_checked|fmt_time if w.last_checked else 'Waiting for the first check' }}</span></td>
+          <td data-label="Interval" class="num">{{ w.interval_min }} min</td>
+          <td data-label="Actions" class="r">
+            <div class="actions">
+              <form class="inline-form" method="post" action="{{ url_for('monitor_check_now', watch_id=w.id) }}" data-loading="Checking {{ w.domain }}…"><button class="btn btn-secondary btn-sm" type="submit">{{ icon('refresh') }}Check now</button></form>
+              <form class="inline-form" method="post" action="{{ url_for('monitor_delete', watch_id=w.id) }}"><button class="btn btn-danger btn-sm" type="submit" data-confirm="Stop watching {{ w.domain }} and delete its history?">{{ icon('trash') }}Remove</button></form>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty">
+      <h3>Nothing is being watched yet</h3>
+      <p>Add a domain above. DNSCARE runs a first check straight away, then repeats it on the interval you pick.</p>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

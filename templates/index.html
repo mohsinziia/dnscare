@@ -1,0 +1,158 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, rec %}
+{% block title %}A check-up for your domain's DNS{% endblock %}
+
+{% block content %}
+<section class="hero" id="check">
+  <div class="container grid-12 hero-grid">
+    <div class="col-7">
+      <h1>A check-up for your domain's DNS.</h1>
+      <p class="lead">Enter a domain. DNSCARE asks four public resolvers, compares what they say, and explains in plain English what works, what is broken, and how to fix it.</p>
+
+      <form action="{{ url_for('check') }}" method="get" data-loading="Checking {domain} on 4 resolvers…" novalidate>
+        <div class="field">
+          <label for="domain">Domain name</label>
+          <div class="search">
+            <input class="input input-mono" id="domain" name="domain" type="text" value="{{ value }}"
+                   placeholder="example.com" autocomplete="off" autocapitalize="none" spellcheck="false" autofocus
+                   {% if error %}aria-invalid="true" aria-describedby="domain-error"{% else %}aria-describedby="domain-help"{% endif %}>
+            <button class="btn btn-primary btn-lg" type="submit">{{ icon('search') }}Check</button>
+          </div>
+          {% if error %}
+          <p class="helper-error" id="domain-error" role="alert" style="margin-top:var(--space-3)">{{ icon('x-circle') }}{{ error }}</p>
+          {% else %}
+          <p class="helper" id="domain-help">Paste a URL if you like. We strip the scheme, path and port.</p>
+          {% endif %}
+        </div>
+      </form>
+
+      <div class="try">
+        <span>Try</span>
+        {% for d in EXAMPLES %}<a href="{{ url_for('check', domain=d) }}" data-loading-link="{{ d }}">{{ d }}</a>{% endfor %}
+      </div>
+    </div>
+
+    <div class="col-5 sample" aria-label="Example output">
+      <div class="sample-label">
+        <span class="chip">Example output</span>
+        <span class="meta">Illustration, not a live query</span>
+      </div>
+      <div class="terminal">
+<pre><span class="t-prompt">$</span> dnscare check shop.example.org
+<span class="t-muted">A record, 4 resolvers</span>
+
+Google      203.0.113.10    24 ms
+Cloudflare  203.0.113.10    11 ms
+Quad9       198.51.100.7    31 ms  <span class="t-flag">differs</span>
+OpenDNS     TIMEOUT       3000 ms
+
+<span class="t-muted">Findings</span>
+<span class="t-flag">R4</span>  Works from some resolvers but not others
+<span class="t-flag">R10</span> No SPF record
+
+<span class="t-muted">Status</span>  Needs attention</pre>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="container">
+    <div class="section-head">
+      <h2 class="display">From raw records to a plain answer</h2>
+      <p>Tools like <code>dig</code> print records. DNSCARE tells you what they mean.</p>
+    </div>
+    <div class="definition-grid">
+      <div>
+        <h3>Four resolvers, side by side</h3>
+        <p>Google, Cloudflare, Quad9 and OpenDNS are asked the same questions at the same time. Disagreements and failures show up per record type, with latency.</p>
+      </div>
+      <div>
+        <h3>A diagnosis you can act on</h3>
+        <p>Fifteen rules turn answers into findings. Each one says what happened, how to fix it, and gives a <code>dig</code> command you can copy.</p>
+      </div>
+      <div>
+        <h3>Watching while you are away</h3>
+        <p>Add a domain to the watch list and DNSCARE re-checks it on a schedule, then logs every change in records, findings and status.</p>
+        <p style="margin-top:var(--space-4)"><a class="btn btn-secondary btn-sm" href="{{ url_for('monitor_page') }}">Open the monitor</a></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band band-parchment" id="how">
+  <div class="container grid-12" style="align-items:center">
+    <div class="col-7">
+      <h2 class="display">See how DNS finds the answer</h2>
+      <p class="lead" style="margin-top:var(--space-4)">Trace walks the hierarchy the way a resolver does: root servers, then the TLD servers, then the domain's own name servers. Every referral, glue record and flag is real.</p>
+      <p style="margin-top:var(--space-6)"><a class="btn btn-secondary" href="{{ url_for('trace_page', domain='example.com') }}" data-loading-link="example.com" data-loading-kind="trace">{{ icon('route') }}Trace example.com</a></p>
+    </div>
+    <div class="col-5">
+      <div class="ascii-frame">
+        <div class="sample-label"><span class="chip">Illustration</span><span class="meta">example.com, A record</span></div>
+        <pre class="ascii" role="img" aria-label="Diagram: the resolver asks the root server, which refers it to the .com TLD server, which refers it to the domain's authoritative server, which returns the A record.">  resolver
+     <span class="ax">│</span>  who runs .com ?
+     <span class="ax">▼</span>
+ <span class="ax">┌─────────────────────┐</span>
+ <span class="ax">│</span> ROOT           .    <span class="ax">│</span>
+ <span class="ax">└──────────┬──────────┘</span>
+            <span class="ax">│</span>  ask a.gtld-servers.net
+            <span class="ax">▼</span>
+ <span class="ax">┌─────────────────────┐</span>
+ <span class="ax">│</span> TLD          .com   <span class="ax">│</span>
+ <span class="ax">└──────────┬──────────┘</span>
+            <span class="ax">│</span>  ask ns1.example.com
+            <span class="ax">▼</span>
+ <span class="ax">┌─────────────────────┐</span>
+ <span class="ax">│</span> AUTHORITATIVE       <span class="ax">│</span>
+ <span class="ax">│</span> example.com         <span class="ax">│</span>
+ <span class="ax">└──────────┬──────────┘</span>
+            <span class="ax">│</span>  A 93.184.216.34
+            <span class="ax">▼</span>
+         answer</pre>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="concepts">
+  <div class="container">
+    <div class="section-head">
+      <h2>Reading DNS failures</h2>
+      <p>"Server not found" can mean four very different things. This is how DNSCARE tells them apart.</p>
+    </div>
+    <div class="card card-flush glossary">
+      <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Outcome</th><th>What the resolver said</th><th>Usual cause</th></tr></thead>
+        <tbody>
+          <tr><td data-label="Outcome"><span class="code-badge tone-error">NXDOMAIN</span></td><td data-label="Said">The name does not exist.</td><td data-label="Cause">Misspelled, unregistered or expired domain.</td></tr>
+          <tr><td data-label="Outcome"><span class="code-badge tone-error">SERVFAIL</span></td><td data-label="Said">The resolver tried and could not get a valid answer.</td><td data-label="Cause">Name servers down, broken delegation, or failed DNSSEC validation.</td></tr>
+          <tr><td data-label="Outcome"><span class="code-badge tone-error">TIMEOUT</span></td><td data-label="Said">No answer within 3 seconds.</td><td data-label="Cause">Unreachable servers, or a network that blocks DNS to public resolvers.</td></tr>
+          <tr><td data-label="Outcome"><span class="code-badge tone-info">NO_ANSWER</span></td><td data-label="Said">The name exists, but has no record of that type.</td><td data-label="Cause">Normal for types a domain does not use, such as MX on a web-only subdomain.</td></tr>
+        </tbody>
+      </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band band-parchment">
+  <div class="container">
+    <div class="section-head">
+      <h2>What gets checked</h2>
+      <p>Every finding has a severity. The worst one sets the overall status: Healthy, Needs attention or Broken.</p>
+    </div>
+    <div class="rule-groups">
+      <div><h3>Availability</h3><ul>
+        <li><b>R1</b>Domain does not exist</li><li><b>R2</b>No name servers listed</li><li><b>R3</b>No resolver gets an answer</li><li><b>R4</b>Some resolvers fail</li><li><b>R5</b>No address record</li></ul></div>
+      <div><h3>Email</h3><ul>
+        <li><b>R6</b>No MX record</li><li><b>R7</b>MX host has no address</li><li><b>R10</b>No SPF record</li><li><b>R11</b>No DMARC policy</li></ul></div>
+      <div><h3>Consistency</h3><ul>
+        <li><b>R8</b>Resolvers disagree on records</li><li><b>R9</b>Resolvers disagree on addresses</li></ul></div>
+      <div><h3>Hygiene</h3><ul>
+        <li><b>R12</b>Unusual TTL</li><li><b>R13</b>CNAME conflict</li><li><b>R14</b>Single name server</li><li><b>R15</b>All checks passed</li></ul></div>
+    </div>
+  </div>
+</section>
+{% endblock %}

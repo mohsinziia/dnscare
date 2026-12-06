@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<section class="band">
+  <div class="container">
+    <div class="empty" style="max-width:560px;margin-inline:auto">
+      <span class="code-badge tone-{{ 'warning' if code == 429 else 'info' }}">{{ code }}</span>
+      <h1 style="margin-top:var(--space-4)">{{ title }}</h1>
+      <p style="margin-top:var(--space-3)">{{ message }}</p>
+      <p style="margin-top:var(--space-6)"><a class="btn btn-primary" href="{{ url_for('index') }}">Check a domain</a></p>
+    </div>
+  </div>
+</section>
+{% endblock %}

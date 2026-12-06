@@ -1,0 +1,100 @@
+# DNSCARE — DNS Configuration and Resolution Assistant
+
+A doctor's check-up for your domain's DNS. Enter a domain; DNSCARE queries four
+public resolvers, compares the answers, runs 15 diagnostic rules, and explains in
+plain English what works, what is broken and how to fix it. Watched domains are
+re-checked on a schedule and every change is logged.
+
+## Run it (under 10 minutes)
+
+```bash
+python -m venv venv
+venv\Scripts\activate          # Windows   (Linux/macOS: source venv/bin/activate)
+pip install -r requirements.txt
+python app.py                  # open http://127.0.0.1:5000
+pytest                         # unit tests (no network needed)
+```
+
+If every query times out, your network probably blocks outbound port 53 to public
+resolvers (campus Wi-Fi, firewalls). Try a phone hotspot.
+
+## Pages
+
+| Route | Purpose |
+|---|---|
+| `/` | Home, search box, failure guide |
+| `/check?domain=` | Run a check, render the result |
+| `/api/check?domain=` | Same check as JSON |
+| `/trace?domain=&type=` | DNS hierarchy trace: root → TLD → authoritative → answer |
+| `/api/trace?domain=&type=` | Same trace as JSON |
+| `/monitor` | Watch list, 24 h alert banner, add form |
+| `/domain/<domain>` | Event log, status timeline, last 50 snapshots |
+| `/snapshot/<id>` | A stored result, rendered like a live check |
+
+## Structure
+
+```
+app.py        Flask routes, rate limiting, starts the scheduler
+checker.py    dnspython queries (thread pool) -> result dict -> rules.evaluate
+rules.py      R1..R15, one small function each (docstring = rule)
+monitor.py    diff(old, new), check_and_record(), APScheduler tick
+db.py         SQLite: watched_domains, snapshots, events
+hierarchy.py  iterative resolution trace (real non-recursive queries, injectable network for tests)
+present.py    result dict -> template view model (pure, testable)
+utils.py      domain cleaning/validation (IDNA), time helpers, RateLimiter
+resolvers.py  the resolver list (one line to add or remove one)
+templates/, static/style.css, static/app.js
+tests/        test_utils, test_rules, test_monitor_diff, test_hierarchy, test_app
+```
+
+Web requests and the scheduler share `run_check(domain)`, so there is one piece of
+check logic. The UI follows `FINAL-DESIGN.md`: all colours live as tokens at the top
+of `static/style.css`; components only use `var(--…)`. JavaScript is optional
+progressive enhancement (tabs, copy buttons, loading overlay).
+
+## Decisions where the PRD was ambiguous
+
+- **R9 is `info`**, not a warning (the PRD table and risk list say info; FR-12 says warning).
+- **R1 and R3 stop evaluation.** If the domain does not exist or nothing answers,
+  the other rules would only add noise.
+- **R8 compares definitive answers** (OK, NO_ANSWER, NXDOMAIN), ignoring resolvers that failed; failures are R4's job.
+- **R12 uses the highest TTL seen** across resolvers, because resolvers return the
+  remaining cache TTL, which would give false "TTL too low" alarms.
+- **R13 only counts answers not reached through the alias**, since resolvers follow CNAMEs.
+- **R2, R6, R14 apply to apex domains** (two labels, or a name that answers its own SOA) to avoid subdomain noise.
+- Null MX (`0 .`) is treated as "no mail on purpose": no R6, R7, R10 or R11.
+- Removing a watched domain also deletes its history.
+- Monitor diff skips RECORD_CHANGED for a type when every resolver failed (that is an outage, shown via status/findings).
+
+## Known limitations / next steps
+
+- CDN domains rotate A records, so watching them can log RECORD_CHANGED often.
+- Direct authoritative queries (R16 lame delegation, R17 SOA serial) and DNSSEC are not implemented (stretch/future work).
+- Rate limiting is in-memory and per process.
+- Fonts load from Google Fonts; offline, the UI falls back to system fonts.
+
+## DNS hierarchy trace (Trace page)
+
+Resolves a name the way a recursive resolver does on a cold cache: ask a root
+server, follow the referral to the TLD servers, follow the next referral to the
+domain's authoritative servers, read the answer. Each query is sent with
+recursion off straight to that server, so referrals, glue records, the AA flag
+and per-step latency are real. Unreachable or lame servers are skipped and shown;
+a referral loop is stopped. Needs outbound UDP/TCP port 53 to the root servers.
+
+## UI notes (Oxide Design System)
+
+The UI follows `05_DESIGN_oxide_computer.md`:
+
+- **Dark-first**, light opt-in with the sun/moon button in the nav (saved in the browser).
+- **OKLCH colour scales** and semantic tokens (`--bg-*`, `--text-*`, `--border-*`) at the top of
+  `static/style.css`. Anchors from the spec are used exactly; the other steps (and the purple hue)
+  are interpolated. Body text tiers were checked at 4.5:1 or better on their intended surfaces.
+- **Mono uppercase chrome** (buttons, badges, table headers, nav) with ~4% tracking; sans for prose
+  with optical tracking. Inter and JetBrains Mono stand in for the proprietary SuisseIntl and GT America Mono.
+- **Tight geometry:** radii 1/2/4/6 px; hairline-plus-ambient-shadow elevation; flat backgrounds, no gradients.
+- **Buttons:** primary, secondary, ghost, danger; 40 px base and 32 px `.btn-sm`; `scale(0.97)` on press;
+  2 px accent focus ring; disabled drops pointer events.
+- **Listbox dropdown** (arrow keys, type-ahead, Esc), a status badge always carries a label and icon.
+- **ASCII** appears as the illustration language (home page diagram, trace connectors, list markers).
+- The logo is unchanged.

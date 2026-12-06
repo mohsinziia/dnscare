@@ -1,0 +1,30 @@
+{% macro icon(name, cls='') -%}
+<svg class="icon {{ cls }}" aria-hidden="true" focusable="false"><use href="#i-{{ name }}"/></svg>
+{%- endmacro %}
+
+{# Status pill: always an icon AND a text label #}
+{% macro pill(meta, big=False, text=None) -%}
+<span class="pill tone-{{ meta.tone }}{{ ' pill-lg' if big }}">{{ icon(meta.icon) }}{{ text or meta.label }}</span>
+{%- endmacro %}
+
+{% macro rec(key) -%}
+<span class="rec rec-{{ key|lower }}">{{ key }}</span>
+{%- endmacro %}
+
+{% macro copy(text, label='Copy to clipboard') -%}
+<button type="button" class="copy" data-copy="{{ text }}" aria-label="{{ label }}" title="{{ label }}">{{ icon('copy') }}</button>
+{%- endmacro %}
+
+{# One value; long ones are clamped with a visible "Show full value" #}
+{% macro value(v) -%}
+{% if v|length > 64 -%}
+<details class="longval"><summary><code class="preview">{{ v[:64] }}…</code><span class="more">Show full value</span></summary><code class="full">{{ v }}</code></details>
+{%- else -%}
+<code>{{ v }}</code>
+{%- endif %}
+{%- endmacro %}
+
+{# Copyable command in a dark tile #}
+{% macro command(text) -%}
+<div class="cmd"><code><span class="t-prompt">$</span> {{ text }}</code>{{ copy(text, 'Copy command') }}</div>
+{%- endmacro %}

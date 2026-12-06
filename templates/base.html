@@ -1,0 +1,102 @@
+{% from "_macros.html" import icon %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}DNS check-up{% endblock %} · DNSCARE</title>
+  <meta name="color-scheme" content="dark light">
+  <meta name="theme-color" content="#0e1013" id="theme-color">
+  <meta name="description" content="DNSCARE checks a domain's DNS across public resolvers and explains in plain English what is working, what is broken and how to fix it.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script>
+    document.documentElement.classList.add('js');
+    try { var t = localStorage.getItem('dnscare-theme'); if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t); } catch (e) {}
+  </script>
+  {% block head %}{% endblock %}
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <symbol id="i-check-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></symbol>
+    <symbol id="i-x-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6M9 9l6 6"/></symbol>
+    <symbol id="i-alert-triangle" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4M12 17h.01"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-activity" viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+    <symbol id="i-updown" viewBox="0 0 24 24"><path d="m7 15 5 5 5-5M7 9l5-5 5 5"/></symbol>
+    <symbol id="i-route" viewBox="0 0 24 24"><circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></symbol>
+    <symbol id="i-loader" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-6.22-8.56"/></symbol>
+  </defs>
+</svg>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="nav" id="nav">
+  <div class="container nav-inner">
+    <a class="brand" href="{{ url_for('index') }}" aria-label="DNSCARE home">
+      <span class="brand-mark">{{ icon('activity') }}</span>DNSCARE
+    </a>
+    <nav class="nav-links" aria-label="Primary">
+      <a class="nav-link" href="{{ url_for('index') }}" {% if request.endpoint in ('index','check','snapshot') %}aria-current="page"{% endif %}>Check</a>
+      <a class="nav-link" href="{{ url_for('trace_page') }}" {% if request.endpoint == 'trace_page' %}aria-current="page"{% endif %}>Trace</a>
+      <a class="nav-link" href="{{ url_for('monitor_page') }}" {% if request.endpoint in ('monitor_page','domain_page') %}aria-current="page"{% endif %}>Monitor</a>
+      <a class="nav-link" href="{{ url_for('index') }}#concepts">Failure guide</a>
+    </nav>
+    <div class="nav-tools">
+      {% if request.endpoint != 'index' %}
+      <a class="btn btn-primary btn-sm nav-action" href="{{ url_for('index') }}#check">Check a domain</a>
+      {% endif %}
+      <button class="btn btn-ghost btn-icon" type="button" data-theme-toggle aria-label="Switch to light theme" title="Switch theme">{{ icon('sun') }}</button>
+      <button class="btn btn-ghost btn-icon nav-toggle" type="button" aria-controls="nav" aria-expanded="false" data-nav-toggle>{{ icon('menu') }}<span class="sr-only">Menu</span></button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+  {% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+  <div class="container flash stack">
+    {% for cat, msg in messages %}
+    {% set tone = {'error':'error','success':'success','info':'info'}.get(cat,'info') %}
+    <div class="banner tone-{{ tone }}" role="{{ 'alert' if tone == 'error' else 'status' }}">
+      {{ icon({'error':'x-circle','success':'check-circle','info':'info'}[tone]) }}
+      <div><div class="banner-title">{{ {'error':'Something needs fixing','success':'Done','info':'Heads up'}[tone] }}</div><div class="banner-body">{{ msg }}</div></div>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+  {% endwith %}
+  {% block content %}{% endblock %}
+</main>
+
+<footer class="footer">
+  <div class="container row">
+    <span><strong>DNSCARE</strong> — DNS Configuration and Resolution Assistant</span>
+    <span>Read-only tool. It queries public resolvers and never changes DNS records.</span>
+  </div>
+</footer>
+
+<div class="loading" id="loading" role="status" aria-live="polite" hidden>
+  <div class="loading-card">
+    <div class="loading-title">{{ icon('loader', 'icon-lg spin') }}<span data-loading-text>Querying 4 public resolvers…</span></div>
+    <p class="meta" style="margin-top:var(--space-2)">Asking for A, AAAA, NS, MX, TXT, CNAME, SOA and DMARC records. This usually takes 2 to 5 seconds.</p>
+    <div class="skeleton" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+  </div>
+</div>
+<script src="{{ url_for('static', filename='app.js') }}" defer></script>
+</body>
+</html>

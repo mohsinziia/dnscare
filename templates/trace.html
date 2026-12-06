@@ -1,0 +1,176 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, pill, rec, copy, command %}
+{% block title %}{{ 'Trace ' ~ result.domain if result else 'Trace a lookup' }}{% endblock %}
+
+{% macro stage_pill(step) -%}
+{{ pill({'referral': {'tone':'info','icon':'info','label':'Referral'},
+         'answer': {'tone':'success','icon':'check-circle','label':'Answer'},
+         'nxdomain': {'tone':'error','icon':'x-circle','label':'NXDOMAIN'},
+         'nodata': {'tone':'info','icon':'info','label':'No record'},
+         'error': {'tone':'error','icon':'x-circle','label':'No response'}}[step.outcome]) }}
+{%- endmacro %}
+
+{% block content %}
+<section class="page-head">
+  <div class="container">
+    <p class="meta">DNS hierarchy</p>
+    <h1 style="margin-top:var(--space-2)">Trace a lookup</h1>
+    <p class="lead" style="margin-top:var(--space-3)">Watch a name get resolved from the root down. DNSCARE asks each server directly, with recursion switched off, exactly as a resolver does on a cold cache.</p>
+
+    <form action="{{ url_for('trace_page') }}" method="get" class="add-form" style="margin-top:var(--space-6);max-width:720px" data-loading="Tracing {domain} from the root servers…" novalidate>
+      <div class="field">
+        <label for="domain">Domain name</label>
+        <input class="input input-mono" id="domain" name="domain" type="text" value="{{ value }}" placeholder="example.com" autocomplete="off" spellcheck="false" {% if error %}aria-invalid="true" aria-describedby="trace-error"{% endif %}>
+      </div>
+      <div class="field" style="flex:none;min-width:0">
+        <label for="type">Record type</label>
+        <select class="select" id="type" name="type">
+          {% for t in TRACE_TYPES %}<option value="{{ t }}" {% if t == qtype %}selected{% endif %}>{{ t }}</option>{% endfor %}
+        </select>
+      </div>
+      <button class="btn btn-primary btn-lg" type="submit">{{ icon('route') }}Trace</button>
+    </form>
+    {% if error %}<p class="helper-error" id="trace-error" role="alert" style="margin-top:var(--space-3)">{{ icon('x-circle') }}{{ error }}</p>{% endif %}
+    {% if not result %}
+    <div class="try"><span>Try</span>{% for d in EXAMPLES[:2] %}<a href="{{ url_for('trace_page', domain=d) }}" data-loading-link="{{ d }}" data-loading-kind="trace">{{ d }}</a>{% endfor %}<a href="{{ url_for('trace_page', domain='www.wikipedia.org') }}" data-loading-link="www.wikipedia.org" data-loading-kind="trace">www.wikipedia.org</a></div>
+    {% endif %}
+  </div>
+</section>
+
+{% if result %}
+{% set last = result.steps[-1] %}
+<div class="container band-tight" style="padding-block:var(--space-10) var(--space-16)">
+
+  <div class="row row-between" style="margin-bottom:var(--space-6);align-items:flex-start">
+    <div>
+      <h2 style="font-size:25px;letter-spacing:var(--tr-25)">{{ result.qtype }} {{ result.domain|display }}</h2>
+      <p class="meta num" style="margin-top:var(--space-1)">{{ result.steps|length }} step{{ 's' if result.steps|length != 1 }} · {{ '%.1f'|format(result.total_ms / 1000) }} s in total · every query sent with recursion off</p>
+    </div>
+    <div class="row">
+      <button class="btn btn-ghost" type="button" data-expand="all">Expand all</button>
+      <button class="btn btn-ghost" type="button" data-expand="none">Collapse all</button>
+      <a class="btn btn-secondary" href="{{ url_for('check', domain=result.domain) }}" data-loading-link="{{ result.domain|display }}">{{ icon('activity') }}Full DNS check</a>
+    </div>
+  </div>
+
+  {# ── the path: one node per step plus the answer ── #}
+  <ol class="path" aria-label="Resolution path">
+    <li class="node node-start"><span class="node-kind">Your resolver</span><span class="node-sub">starts with no cache</span></li>
+    {% for s in result.steps %}
+    <li class="node"><a class="node-link" href="#stage-{{ s.n }}" data-open="stage-{{ s.n }}">
+      <span class="node-kind">{{ STAGE_INFO[s.kind].title }}</span>
+      <span class="node-sub mono">{{ s.server.name if s.server else 'unreachable' }}</span>
+      <span class="node-result">{{ stage_pill(s) }}</span>
+    </a></li>
+    {% endfor %}
+    {% if result.outcome == 'answer' %}<li class="node node-end"><a class="node-link" href="#final" data-open="final"><span class="node-kind">Final answer</span><span class="node-sub mono">{{ last.answers|length }} record{{ 's' if last.answers|length != 1 }}</span></a></li>{% endif %}
+  </ol>
+
+  {% if not result.ok %}
+  <div class="banner tone-error" role="alert" style="margin-bottom:var(--space-6)">
+    {{ icon('x-circle') }}
+    <div><div class="banner-title">The trace stopped early</div>
+    <div class="banner-body">{{ last.error or 'No server answered.' }} If other domains also fail, your network may block DNS to the root servers. Try a phone hotspot.</div></div>
+  </div>
+  {% endif %}
+
+  <div class="stages">
+    {% for s in result.steps %}
+    {% set info = STAGE_INFO[s.kind] %}
+    <details class="stage" id="stage-{{ s.n }}" style="--i:{{ loop.index0 }}" {% if loop.first %}open{% endif %}>
+      <summary class="stage-sum">
+        <span class="stage-num num" aria-hidden="true">{{ s.n }}</span>
+        <span class="stage-head">
+          <span class="stage-title">{{ info.title }}{% if s.zone != '.' %} <span class="muted">for {{ s.zone }}</span>{% endif %}</span>
+          <span class="stage-line">
+            {% if s.outcome == 'referral' %}Pointed to the <code>{{ s.referral.zone }}</code> name servers ({{ s.referral.ns|length }} found)
+            {% elif s.outcome == 'answer' %}Returned {{ s.answers|length }} {{ result.qtype if result.qtype != 'CNAME' else 'CNAME' }} record{{ 's' if s.answers|length != 1 }}
+            {% elif s.outcome == 'nxdomain' %}Said the name does not exist
+            {% elif s.outcome == 'nodata' %}Said the name exists but has no {{ result.qtype }} record
+            {% else %}{{ s.error or 'Did not answer' }}{% endif %}
+          </span>
+        </span>
+        <span class="stage-meta">{{ stage_pill(s) }}{% if s.latency_ms is defined %}<span class="lat-val num">{{ s.latency_ms }} ms</span>{% endif %}<span class="stage-chev">{{ icon('chevron') }}</span></span>
+      </summary>
+
+      <div class="stage-body">
+        <div class="stage-explain">
+          <h3>What this server does</h3>
+          <p class="muted"><strong>{{ info.role }}.</strong> {{ info.text }}</p>
+        </div>
+
+        <div class="stage-data">
+          <h3>What it said</h3>
+          {% if s.server %}
+          <dl class="kv">
+            <div><dt>Server</dt><dd class="mono">{{ s.server.name }} <span class="muted">{{ s.server.ip }}</span></dd></div>
+            <div><dt>Question</dt><dd class="mono">{{ s.query }}</dd></div>
+            <div><dt>Response code</dt><dd class="mono">{{ s.rcode }}</dd></div>
+            <div><dt>Authoritative (AA) flag</dt><dd>{% if s.aa %}{{ pill({'tone':'success','icon':'check-circle','label':'Set'}) }}{% else %}{{ pill({'tone':'info','icon':'info','label':'Not set'}) }}{% endif %}
+              <span class="meta">{% if s.aa %}This server owns the data.{% else %}Not the owner, so it refers you onward.{% endif %}</span></dd></div>
+          </dl>
+          {% endif %}
+
+          {% if s.outcome == 'referral' %}
+          <div class="table-wrap" style="margin-top:var(--space-4)"><table class="table">
+            <thead><tr><th>Next name server</th><th>IP address</th><th>Source</th></tr></thead>
+            <tbody>{% for n in s.referral.ns %}<tr>
+              <td data-label="Name server" class="mono">{{ n.name }}</td><td data-label="IP" class="mono">{{ n.ip }}</td>
+              <td data-label="Source">{% if n.glue %}{{ pill({'tone':'success','icon':'check-circle','label':'Glue record'}) }}{% else %}{{ pill({'tone':'pending','icon':'clock','label':'Looked up separately'}) }}{% endif %}</td></tr>{% endfor %}</tbody>
+          </table></div>
+          <p class="helper" style="margin-top:var(--space-2)">Glue records are IP addresses the parent server sends along, so the resolver does not have to resolve the name server's own name first.</p>
+          {% elif s.outcome == 'answer' %}
+          <div class="table-wrap" style="margin-top:var(--space-4)"><table class="table">
+            <thead><tr><th>Name</th><th>Type</th><th>Value</th><th class="r">TTL</th></tr></thead>
+            <tbody>{% for a in s.answers %}<tr>
+              <td data-label="Name" class="mono">{{ a.name }}</td><td data-label="Type">{{ rec(a.type) if a.type in ('A','AAAA','CNAME','MX','TXT','NS','SOA') else a.type }}</td>
+              <td data-label="Value" class="mono" style="overflow-wrap:anywhere">{{ a.value }}</td><td data-label="TTL" class="r mono num">{{ a.ttl }} s</td></tr>{% endfor %}</tbody>
+          </table></div>
+          {% endif %}
+
+          {% if s.tried %}
+          <div class="banner tone-warning" style="margin-top:var(--space-4)">
+            {{ icon('alert-triangle') }}
+            <div><div class="banner-title">{{ s.tried|length }} server{{ 's' if s.tried|length != 1 }} tried first</div>
+            <ul>{% for t in s.tried %}<li><code>{{ t.server.name }}</code> ({{ t.server.ip }}): {{ t.error }}</li>{% endfor %}</ul></div>
+          </div>
+          {% endif %}
+
+          {% if s.dig %}<div style="margin-top:var(--space-4)"><p class="label">Reproduce this step</p>{{ command(s.dig) }}</div>{% endif %}
+        </div>
+      </div>
+    </details>
+    {% endfor %}
+
+    {% if result.outcome == 'answer' %}
+    <details class="stage stage-final" id="final" style="--i:{{ result.steps|length }}" open>
+      <summary class="stage-sum">
+        <span class="stage-num" aria-hidden="true">{{ icon('check') }}</span>
+        <span class="stage-head"><span class="stage-title">Final answer</span>
+          <span class="stage-line">{% if result.cname %}An alias: <code>{{ result.domain }}</code> points to <code>{{ result.cname }}</code>{% else %}The resolver hands this to your browser{% endif %}</span></span>
+        <span class="stage-meta">{{ pill({'tone':'success','icon':'check-circle','label':'Resolved'}) }}<span class="lat-val num">{{ result.total_ms }} ms</span><span class="stage-chev">{{ icon('chevron') }}</span></span>
+      </summary>
+      <div class="stage-body">
+        <div class="stage-explain">
+          <h3>Why this was slow, and why it usually isn't</h3>
+          <p class="muted">You just saw a cold lookup: {{ result.steps|length }} round trips. Real recursive resolvers cache every referral and answer for its TTL, so the next lookup for a name under <code>{{ result.steps[1].zone if result.steps|length > 1 else result.domain }}</code> skips the root{% if result.steps|length > 2 %} and TLD{% endif %} entirely.</p>
+          {% if result.cname %}<p class="muted" style="margin-top:var(--space-3)">Because this name is a CNAME, the resolver would now start a second lookup for <code>{{ result.cname }}</code>.</p>{% endif %}
+        </div>
+        <div class="stage-data"><h3>Equivalent command</h3>{{ command(result.cmd) }}</div>
+      </div>
+    </details>
+    {% endif %}
+  </div>
+
+  <div class="card" style="margin-top:var(--space-8)">
+    <h2 class="side-title">Terms used on this page</h2>
+    <dl class="kv kv-wide">
+      <div><dt>Referral</dt><dd class="muted">"I don't have the answer, but ask these servers." The reply from a root or TLD server.</dd></div>
+      <div><dt>Glue record</dt><dd class="muted">The IP address of a name server that lives inside the zone it serves, included so the lookup is not circular.</dd></div>
+      <div><dt>AA flag</dt><dd class="muted">Authoritative Answer. Set only by a server that owns the zone's data, never by a cache.</dd></div>
+      <div><dt>Recursion off</dt><dd class="muted">The question carries no "please do this for me" flag, so each server answers only from what it holds.</dd></div>
+    </dl>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

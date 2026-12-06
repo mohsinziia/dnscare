@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, pill %}
+{% block title %}{{ w.domain|display }} history{% endblock %}
+{% set EVENT_LABELS = {'STATUS_CHANGED':'Status changed','RECORD_CHANGED':'Record changed','FINDING_NEW':'New finding','FINDING_RESOLVED':'Finding resolved'} %}
+
+{% block content %}
+<section class="page-head">
+  <div class="container">
+    <div class="row row-between" style="align-items:flex-start">
+      <div>
+        <p class="meta"><a href="{{ url_for('monitor_page') }}">Monitor</a> / History</p>
+        <h1 style="margin-top:var(--space-2)">{{ w.domain|display }}</h1>
+        <div class="meta-row">
+          <span>{% if w.last_status %}{{ pill(status_meta(w.last_status)) }}{% else %}{{ pill({'tone':'pending','icon':'clock','label':'Pending'}) }}{% endif %}</span>
+          <span>Every {{ w.interval_min }} minutes</span>
+          <span>Last checked {{ w.last_checked|ago }}</span>
+        </div>
+      </div>
+      <div class="row">
+        <a class="btn btn-secondary" href="{{ url_for('check', domain=w.domain) }}">Open live check</a>
+        <form class="inline-form" method="post" action="{{ url_for('monitor_check_now', watch_id=w.id) }}" data-loading="Checking {{ w.domain }}…">
+          <input type="hidden" name="next" value="{{ url_for('domain_page', domain=w.domain) }}">
+          <button class="btn btn-primary" type="submit">{{ icon('refresh') }}Check now</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="container stack" style="padding-block:var(--space-10) var(--space-16)">
+  {% if timeline|length > 1 %}
+  <div class="card">
+    <h2 class="side-title">Status over time</h2>
+    <div class="timeline" role="img" aria-label="Status of the last {{ timeline|length }} checks, oldest first">
+      {% for s in timeline %}
+      {% set m = status_meta(s.status) %}
+      <i class="tone-{{ m.tone }} {{ {'Healthy':'h-ok','Needs attention':'h-warn','Broken':'h-bad'}[s.status] }}" title="{{ s.checked_at|fmt_time }}: {{ s.status }}"></i>
+      {% endfor %}
+    </div>
+    <div class="legend" aria-hidden="true">
+      <span class="tone-success"><i style="height:12px"></i>Healthy (short bar)</span>
+      <span class="tone-warning"><i style="height:22px"></i>Needs attention (medium)</span>
+      <span class="tone-error"><i style="height:32px"></i>Broken (tall)</span>
+      <span>Oldest on the left</span>
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="card card-flush">
+    <div class="card-head"><h2 class="side-title" style="margin:0">Event log</h2><span class="meta">Newest first</span></div>
+    {% if events %}
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Time</th><th>Type</th><th>Severity</th><th>Message</th></tr></thead>
+        <tbody>
+        {% for e in events %}
+        <tr>
+          <td data-label="Time" class="num" style="white-space:nowrap">{{ e.detected_at|fmt_time }}</td>
+          <td data-label="Type"><span class="chip">{{ e.event_type }}</span></td>
+          <td data-label="Severity">{{ pill(severity_meta(e.severity)) }}</td>
+          <td data-label="Message" class="mono msg">{{ e.message }}</td>
+        </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty">
+      <h3>No changes detected yet</h3>
+      <p>The first check only sets a baseline. Events appear when a record, a finding or the overall status changes.</p>
+    </div>
+    {% endif %}
+  </div>
+
+  <div class="card card-flush">
+    <div class="card-head"><h2 class="side-title" style="margin:0">Recent snapshots</h2><span class="meta">Last {{ snaps|length }}, up to 50</span></div>
+    {% if snaps %}
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Checked</th><th>Status</th><th class="r">Details</th></tr></thead>
+        <tbody>
+        {% for s in snaps %}
+        <tr>
+          <td data-label="Checked" class="num">{{ s.checked_at|fmt_time }}</td>
+          <td data-label="Status">{{ pill(status_meta(s.status)) }}</td>
+          <td data-label="Details" class="r"><a class="btn btn-ghost btn-sm" href="{{ url_for('snapshot', snapshot_id=s.id) }}">View snapshot</a></td>
+        </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty"><h3>No snapshots yet</h3><p>Use Check now to record the first one.</p></div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
