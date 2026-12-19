@@ -139,3 +139,47 @@ def test_servers_page_not_applicable(monkeypatch):
         "domain": d, "applicable": False, "reason": "This name has no NS records of its own."})
     html = client(monkeypatch).get("/servers?domain=www.example.com").get_data(as_text=True)
     assert "Nothing to analyze" in html and "no NS records of its own" in html
+
+
+def test_alert_window_includes_older_errors(monkeypatch):
+    from utils import iso
+
+    def event(level):
+        return dict(event_type="STATUS_CHANGED", severity=level, message="test")
+
+    db.add_events("busy.test", [event("error")] + [event("warning")] * 6
+                  + [event("info")] * 51, iso())
+    db.add_events("busy.test", [event("error")], "2000-01-01T00:00:00Z")
+    summary = db.recent_summary()
+    assert summary["event_count"] == 58 and summary["has_errors"]
+    assert len(summary["alerts"]) == 6
+    assert b"7 alerts" in client(monkeypatch).get("/monitor").data
+
+
+def test_removed_watch_cannot_regain_history(monkeypatch):
+    domain = "removed.test"
+    watch = db.add_watch(domain)
+
+    def replace_watch(name):
+        db.remove_watch(watch)
+        db.add_watch(name)
+        return evaluated(name)
+
+    monkeypatch.setattr(monitor, "run_check", replace_watch)
+    monitor.check_and_record(domain)
+    assert db.last_snapshot(domain) is None
+    assert db.get_watch_by_domain(domain)["last_checked"] is None
+
+
+def test_snapshot_rolls_back_on_write_failure(monkeypatch):
+    import pytest
+
+    def fail(*args, **kwargs):
+        raise RuntimeError("write failed")
+
+    db.add_watch("rollback.test")
+    monkeypatch.setattr(monitor, "run_check", fake_check())
+    monkeypatch.setattr(db, "update_watch", fail)
+    with pytest.raises(RuntimeError):
+        monitor.check_and_record("rollback.test")
+    assert db.last_snapshot("rollback.test") is None
