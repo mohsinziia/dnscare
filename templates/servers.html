@@ -7,7 +7,7 @@
   <div class="container">
     <p class="meta">Authoritative servers</p>
     <h1 style="margin-top:var(--space-2)">Name server analyzer</h1>
-    <p class="lead" style="margin-top:var(--space-3)">Ordinary lookups go through resolvers and caches. This asks every name server of the domain directly, three times each, and checks that they agree.</p>
+    <p class="lead" style="margin-top:var(--space-3)">Check whether your authoritative servers respond consistently. Each server receives three direct queries.</p>
     <form action="{{ url_for('servers_page') }}" method="get" class="add-form" style="margin-top:var(--space-6);max-width:620px" data-loading="Asking the name servers for {domain} directly…" novalidate>
       <div class="field">
         <label for="domain">Domain name</label>

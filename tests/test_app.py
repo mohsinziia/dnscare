@@ -22,7 +22,11 @@ def client(monkeypatch, **overrides):
 
 def test_home_page(monkeypatch):
     r = client(monkeypatch).get("/")
-    assert r.status_code == 200 and b"A check-up for your domain" in r.data
+    assert r.status_code == 200 and b"DNS health" in r.data
+    assert b'aria-label="More DNS tools"' in r.data
+    for route in (b"/trace", b"/servers", b"/monitor"):
+        assert b'href="' + route + b'"' in r.data
+    assert b'id="domain"' in r.data and b'Sample report' in r.data
 
 
 def test_invalid_input_returns_friendly_400(monkeypatch):

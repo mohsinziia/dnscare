@@ -15,7 +15,7 @@
   <div class="container">
     <p class="meta">DNS hierarchy</p>
     <h1 style="margin-top:var(--space-2)">Trace a lookup</h1>
-    <p class="lead" style="margin-top:var(--space-3)">Watch a name get resolved from the root down. DNSCARE asks each server directly, with recursion switched off, exactly as a resolver does on a cold cache.</p>
+    <p class="lead" style="margin-top:var(--space-3)">Follow a query from the root servers to the final answer. Inspect referrals, response times and flags at each step.</p>
 
     <form action="{{ url_for('trace_page') }}" method="get" class="add-form" style="margin-top:var(--space-6);max-width:720px" data-loading="Tracing {domain} from the root servers…" novalidate>
       <div class="field">

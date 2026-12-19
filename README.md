@@ -101,7 +101,7 @@ The interface uses these Oxide conventions.
 
 - **Dark-first**, light opt-in with the sun/moon button in the nav (saved in the browser).
 - **OKLCH colour scales** and semantic tokens (`--bg-*`, `--text-*`, `--border-*`) at the top of
-  `static/style.css`. Charcoal and warm white surfaces use leaf green actions, ochre information and clay pending states.
+  `static/style.css`. Charcoal and warm white surfaces use lime actions, ochre information and clay pending states.
 - **Mono uppercase chrome** (buttons, badges, table headers, nav) with ~4% tracking; sans for prose
   with optical tracking. Inter and JetBrains Mono stand in for the proprietary SuisseIntl and GT America Mono.
 - **Tight geometry:** radii 1/2/4/6 px; hairline-plus-ambient-shadow elevation; flat backgrounds, no gradients.
@@ -109,4 +109,4 @@ The interface uses these Oxide conventions.
   2 px accent focus ring; disabled drops pointer events.
 - **Listbox dropdown** (arrow keys, type-ahead, Esc), a status badge always carries a label and icon.
 - **ASCII** appears as the illustration language (home page diagram, trace connectors, list markers).
-- The logo is unchanged.
+- The pulse mark uses the same lime as the primary action. The home page uses a static SVG to illustrate the four resolvers.
