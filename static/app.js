@@ -205,7 +205,7 @@
       var use = themeBtn.querySelector('use'); if (use) use.setAttribute('href', light ? '#i-moon' : '#i-sun');
     }
     var meta = document.getElementById('theme-color');
-    if (meta) meta.setAttribute('content', light ? '#fcfcfc' : '#0e1013');
+    if (meta) meta.setAttribute('content', light ? '#fcfcfc' : '#0f0f0a');
   }
   if (themeBtn) {
     themeBtn.addEventListener('click', function () {

@@ -6,8 +6,8 @@
 <section class="hero" id="check">
   <div class="container grid-12 hero-grid">
     <div class="col-7">
-      <h1>A check-up for your domain's DNS.</h1>
-      <p class="lead">Enter a domain. DNSCARE asks four public resolvers, compares what they say, and explains in plain English what works, what is broken, and how to fix it.</p>
+      <h1>A check-up for your domain's <span>DNS.</span></h1>
+      <p class="lead">Compare answers from four public resolvers. Get a plain-English diagnosis and a fix for each problem.</p>
 
       <form action="{{ url_for('check') }}" method="get" data-loading="Checking {domain} on 4 resolvers…" novalidate>
         <div class="field">
@@ -16,7 +16,7 @@
             <input class="input input-mono" id="domain" name="domain" type="text" value="{{ value }}"
                    placeholder="example.com" autocomplete="off" autocapitalize="none" spellcheck="false" autofocus
                    {% if error %}aria-invalid="true" aria-describedby="domain-error"{% else %}aria-describedby="domain-help"{% endif %}>
-            <button class="btn btn-primary btn-lg" type="submit">{{ icon('search') }}Check</button>
+            <button class="btn btn-primary btn-lg" type="submit">{{ icon('search') }}Run check</button>
           </div>
           {% if error %}
           <p class="helper-error" id="domain-error" role="alert" style="margin-top:var(--space-3)">{{ icon('x-circle') }}{{ error }}</p>
@@ -33,24 +33,23 @@
     </div>
 
     <div class="col-5 sample" aria-label="Example output">
-      <div class="sample-label">
-        <span class="chip">Example output</span>
-        <span class="meta">Illustration, not a live query</span>
-      </div>
-      <div class="terminal">
-<pre><span class="t-prompt">$</span> dnscare check shop.example.org
-<span class="t-muted">A record, 4 resolvers</span>
-
-Google      203.0.113.10    24 ms
-Cloudflare  203.0.113.10    11 ms
-Quad9       198.51.100.7    31 ms  <span class="t-flag">differs</span>
-OpenDNS     TIMEOUT       3000 ms
-
-<span class="t-muted">Findings</span>
-<span class="t-flag">R4</span>  Works from some resolvers but not others
-<span class="t-flag">R10</span> No SPF record
-
-<span class="t-muted">Status</span>  Needs attention</pre>
+      <div class="card report">
+        <div class="sample-label"><span class="chip">Sample report</span><span class="meta">A record</span></div>
+        <h2>shop.example.org</h2>
+        <p class="report-state">{{ icon('alert-triangle') }} Needs attention</p>
+        <dl>
+          {% for name, answer, ms in [('Google', '203.0.113.10', 24), ('Cloudflare', '203.0.113.10', 11), ('Quad9', '198.51.100.7', 31), ('OpenDNS', 'Timeout', none)] %}
+          <div class="report-row">
+            <dt>{{ name }}</dt>
+            <dd>{{ answer }}</dd>
+            <dd>{{ (ms|string ~ ' ms') if ms else '3 s' }}</dd>
+          </div>
+          {% endfor %}
+        </dl>
+        <details>
+          <summary>Why do the answers differ?</summary>
+          <p>Quad9 returned a different address. This can be normal for a CDN. OpenDNS timed out, so retry before changing your records.</p>
+        </details>
       </div>
     </div>
   </div>

@@ -4,36 +4,34 @@
 
 :root {
   /* ── Raw OKLCH scales ────────────────────────────────────────────────
-     Step encodes lightness: 0 darkest, 1300 lightest. The anchors given in
-     the spec (neutral 0/300/800/1300, green/red/yellow/blue 800) are used
-     exactly; the other steps and the purple hue are interpolated from them. */
-  --color-neutral-0: oklch(0.162 0.01 260);
-  --color-neutral-50: oklch(0.19 0.0096 260);
-  --color-neutral-100: oklch(0.22 0.0092 260);
-  --color-neutral-200: oklch(0.265 0.0085 260);
-  --color-neutral-300: oklch(0.316 0.0077 260);
-  --color-neutral-400: oklch(0.4 0.007 260);
-  --color-neutral-500: oklch(0.53 0.0062 260);
-  --color-neutral-600: oklch(0.625 0.0054 260);
-  --color-neutral-700: oklch(0.71 0.0047 260);
-  --color-neutral-800: oklch(0.79 0.0039 260);
-  --color-neutral-900: oklch(0.855 0.0031 260);
-  --color-neutral-1000: oklch(0.91 0.0024 260);
-  --color-neutral-1100: oklch(0.945 0.0016 260);
-  --color-neutral-1200: oklch(0.97 0.0009 260);
-  --color-neutral-1300: oklch(0.995 0.0001 260);
-  --color-green-200: oklch(0.27 0.048 163.7);
-  --color-green-300: oklch(0.37 0.072 163.7);
-  --color-green-400: oklch(0.456 0.0959 163.7);
-  --color-green-500: oklch(0.538 0.1199 163.7);
-  --color-green-600: oklch(0.617 0.1439 163.7);
-  --color-green-700: oklch(0.694 0.1679 163.7);
-  --color-green-800: oklch(0.77 0.1919 163.7);
-  --color-green-900: oklch(0.818 0.1593 163.7);
-  --color-green-1000: oklch(0.86 0.1267 163.7);
-  --color-green-1100: oklch(0.899 0.094 163.7);
-  --color-green-1200: oklch(0.938 0.0614 163.7);
-  --color-green-1300: oklch(0.975 0.0288 163.7);
+     Charcoal, leaf, ochre and clay. */
+  --color-neutral-0: oklch(0.162 0.01 105);
+  --color-neutral-50: oklch(0.19 0.0096 105);
+  --color-neutral-100: oklch(0.22 0.0092 105);
+  --color-neutral-200: oklch(0.265 0.0085 105);
+  --color-neutral-300: oklch(0.316 0.0077 105);
+  --color-neutral-400: oklch(0.4 0.007 105);
+  --color-neutral-500: oklch(0.53 0.0062 105);
+  --color-neutral-600: oklch(0.625 0.0054 105);
+  --color-neutral-700: oklch(0.71 0.0047 105);
+  --color-neutral-800: oklch(0.79 0.0039 105);
+  --color-neutral-900: oklch(0.855 0.0031 105);
+  --color-neutral-1000: oklch(0.91 0.0024 105);
+  --color-neutral-1100: oklch(0.945 0.0016 105);
+  --color-neutral-1200: oklch(0.97 0.0009 105);
+  --color-neutral-1300: oklch(0.995 0.0001 105);
+  --color-green-200: oklch(0.27 0.048 143);
+  --color-green-300: oklch(0.37 0.072 143);
+  --color-green-400: oklch(0.456 0.0959 143);
+  --color-green-500: oklch(0.538 0.1199 143);
+  --color-green-600: oklch(0.617 0.1439 143);
+  --color-green-700: oklch(0.694 0.1679 143);
+  --color-green-800: oklch(0.77 0.1919 143);
+  --color-green-900: oklch(0.818 0.1593 143);
+  --color-green-1000: oklch(0.86 0.1267 143);
+  --color-green-1100: oklch(0.899 0.094 143);
+  --color-green-1200: oklch(0.938 0.0614 143);
+  --color-green-1300: oklch(0.975 0.0288 143);
   --color-red-200: oklch(0.27 0.0462 11.3);
   --color-red-300: oklch(0.358 0.0694 11.3);
   --color-red-400: oklch(0.434 0.0925 11.3);
@@ -58,30 +56,30 @@
   --color-yellow-1100: oklch(0.924 0.0686 75);
   --color-yellow-1200: oklch(0.95 0.0448 75);
   --color-yellow-1300: oklch(0.975 0.021 75);
-  --color-blue-200: oklch(0.27 0.0375 272);
-  --color-blue-300: oklch(0.358 0.0562 272);
-  --color-blue-400: oklch(0.434 0.075 272);
-  --color-blue-500: oklch(0.506 0.0938 272);
-  --color-blue-600: oklch(0.575 0.1125 272);
-  --color-blue-700: oklch(0.643 0.1313 272);
-  --color-blue-800: oklch(0.71 0.15 272);
-  --color-blue-900: oklch(0.772 0.1245 272);
-  --color-blue-1000: oklch(0.826 0.099 272);
-  --color-blue-1100: oklch(0.877 0.0735 272);
-  --color-blue-1200: oklch(0.927 0.048 272);
-  --color-blue-1300: oklch(0.975 0.0225 272);
-  --color-purple-200: oklch(0.27 0.04 305);
-  --color-purple-300: oklch(0.36 0.06 305);
-  --color-purple-400: oklch(0.437 0.08 305);
-  --color-purple-500: oklch(0.511 0.1 305);
-  --color-purple-600: oklch(0.582 0.12 305);
-  --color-purple-700: oklch(0.652 0.14 305);
-  --color-purple-800: oklch(0.72 0.16 305);
-  --color-purple-900: oklch(0.78 0.1328 305);
-  --color-purple-1000: oklch(0.832 0.1056 305);
-  --color-purple-1100: oklch(0.881 0.0784 305);
-  --color-purple-1200: oklch(0.929 0.0512 305);
-  --color-purple-1300: oklch(0.975 0.024 305);
+  --color-ochre-200: oklch(0.27 0.0375 85);
+  --color-ochre-300: oklch(0.358 0.0562 85);
+  --color-ochre-400: oklch(0.434 0.075 85);
+  --color-ochre-500: oklch(0.506 0.0938 85);
+  --color-ochre-600: oklch(0.575 0.1125 85);
+  --color-ochre-700: oklch(0.643 0.1313 85);
+  --color-ochre-800: oklch(0.71 0.15 85);
+  --color-ochre-900: oklch(0.772 0.1245 85);
+  --color-ochre-1000: oklch(0.826 0.099 85);
+  --color-ochre-1100: oklch(0.877 0.0735 85);
+  --color-ochre-1200: oklch(0.927 0.048 85);
+  --color-ochre-1300: oklch(0.975 0.0225 85);
+  --color-clay-200: oklch(0.27 0.04 49);
+  --color-clay-300: oklch(0.36 0.06 49);
+  --color-clay-400: oklch(0.437 0.08 49);
+  --color-clay-500: oklch(0.511 0.1 49);
+  --color-clay-600: oklch(0.582 0.12 49);
+  --color-clay-700: oklch(0.652 0.14 49);
+  --color-clay-800: oklch(0.72 0.16 49);
+  --color-clay-900: oklch(0.78 0.1328 49);
+  --color-clay-1000: oklch(0.832 0.1056 49);
+  --color-clay-1100: oklch(0.881 0.0784 49);
+  --color-clay-1200: oklch(0.929 0.0512 49);
+  --color-clay-1300: oklch(0.975 0.024 49);
 
   /* ── Brand mark: unchanged from the original DNSCARE logo ── */
   --logo-tile: #272729;
@@ -150,8 +148,8 @@
   --c-success: var(--color-green-800);  --c-success-bg: var(--color-green-200);
   --c-error: var(--color-red-800);      --c-error-bg: var(--color-red-200);
   --c-notice: var(--color-yellow-800);  --c-notice-bg: var(--color-yellow-200);
-  --c-info: var(--color-blue-800);      --c-info-bg: var(--color-blue-200);
-  --c-pending: var(--color-purple-800); --c-pending-bg: var(--color-purple-200);
+  --c-info: var(--color-ochre-800);      --c-info-bg: var(--color-ochre-200);
+  --c-pending: var(--color-clay-800); --c-pending-bg: var(--color-clay-200);
 
   --shadow-a: oklch(0 0 0 / 0.30);
   --shadow-b: oklch(0 0 0 / 0.50);
@@ -195,8 +193,8 @@
   --c-success: var(--color-green-400);  --c-success-bg: var(--color-green-1200);
   --c-error: var(--color-red-400);      --c-error-bg: var(--color-red-1200);
   --c-notice: var(--color-yellow-400);  --c-notice-bg: var(--color-yellow-1200);
-  --c-info: var(--color-blue-400);      --c-info-bg: var(--color-blue-1200);
-  --c-pending: var(--color-purple-400); --c-pending-bg: var(--color-purple-1200);
+  --c-info: var(--color-ochre-400);      --c-info-bg: var(--color-ochre-1200);
+  --c-pending: var(--color-clay-400); --c-pending-bg: var(--color-clay-1200);
 
   --shadow-a: oklch(0.2 0 0 / 0.08);
   --shadow-b: oklch(0.2 0 0 / 0.16);
@@ -454,7 +452,29 @@ code, pre, .mono { font-family: var(--font-mono); font-size: 12px; line-height: 
 .try { margin-top: var(--space-4); display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; color: var(--text-tertiary); font: 400 11px/1 var(--font-mono); text-transform: uppercase; letter-spacing: var(--tr-mono); }
 .try a { text-decoration: none; display: inline-flex; align-items: center; height: var(--control-sm); padding: 0 var(--space-3); border-radius: var(--radius-md); color: var(--text-default); font: 400 12px/1 var(--font-mono); text-transform: none; letter-spacing: 0; background: var(--bg-raise); box-shadow: var(--shadow-border-small); }
 .sample-label { display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--space-3); }
-.sample .t-flag { color: var(--text-accent); }
+.hero h1 span { color: var(--text-accent); }
+.report { border-top: 2px solid var(--border-accent); container-type: inline-size; }
+.report h2 { font: 500 clamp(16px, 6cqi, 24px)/1.4 var(--font-mono); overflow-wrap: anywhere; }
+.report-state { display: flex; align-items: center; gap: var(--space-2); color: var(--c-notice); }
+.report dl { margin: var(--space-4) 0; }
+.report-row {
+  display: grid; grid-template-columns: 1fr 13ch 6ch; gap: var(--space-2);
+  padding-block: var(--space-3); border-top: 1px solid var(--border-default);
+  font: 400 12px/1.5 var(--font-mono);
+}
+.report-row dd { margin: 0; }
+.report-row dd:last-child { text-align: right; color: var(--text-secondary); }
+.report-row:last-child { border-bottom: 1px solid var(--border-default); color: var(--c-notice); }
+.report summary { cursor: pointer; color: var(--text-accent); font-size: 14px; }
+.report details p { margin-top: var(--space-3); color: var(--text-secondary); }
+@container (max-width: 250px) {
+  .report-row { grid-template-columns: 1fr auto; }
+  .report-row dt { grid-column: 1 / -1; color: var(--text-secondary); }
+}
+@media (max-width: 600px) {
+  .sample-label { flex-wrap: wrap; gap: var(--space-2); }
+  .hero form .input { font-size: 16px; }
+}
 
 .section-head { max-width: 60ch; }
 .section-head h2, .band h2.display { font-size: 25px; line-height: 1.2; letter-spacing: var(--tr-25); }
@@ -582,7 +602,11 @@ code, pre, .mono { font-family: var(--font-mono); font-size: 12px; line-height: 
   .search .btn { width: 100%; }
   .nav-inner { gap: var(--space-3); }
   .js .nav .nav-toggle { display: inline-flex; }
-  .nav-links { display: none; }
+  .nav .nav-action { display: none; }
+  .js .nav-links { display: none; }
+  html:not(.js) .nav-inner { height: auto; flex-wrap: wrap; padding-top: var(--space-3); }
+  html:not(.js) .nav-links { order: 3; width: 100%; flex-wrap: wrap; gap: 0 var(--space-4); }
+  html:not(.js) .nav-link { height: var(--touch-target); }
   .nav.is-open .nav-links { display: flex; position: absolute; top: 64px; left: 0; right: 0; background: var(--bg-default); border-bottom: 1px solid var(--border-default); padding: var(--space-2) var(--space-6); flex-direction: column; gap: 0; }
   .nav.is-open .nav-link { height: var(--touch-target); border-bottom: 0; }
   .status-card .verdict { font-size: 18px; letter-spacing: var(--tr-18); }

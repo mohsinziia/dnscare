@@ -51,8 +51,8 @@ tests/        test_utils, test_rules, test_monitor_diff, test_hierarchy, test_au
 ```
 
 Web requests and the scheduler share `run_check(domain)`, so there is one piece of
-check logic. The UI follows `FINAL-DESIGN.md`: all colours live as tokens at the top
-of `static/style.css`; components only use `var(--…)`. JavaScript is optional
+check logic. All theme colours live as tokens at the top
+of `static/style.css`; components only use `var(--…)`. The expandable sample on the home page uses illustrative data and makes no DNS requests. JavaScript is optional
 progressive enhancement (tabs, copy buttons, loading overlay).
 
 ## Decisions where the PRD was ambiguous
@@ -72,7 +72,7 @@ progressive enhancement (tabs, copy buttons, loading overlay).
 ## Known limitations / next steps
 
 - CDN domains rotate A records, so watching them can log RECORD_CHANGED often.
-- Direct authoritative queries (R16 lame delegation, R17 SOA serial) and DNSSEC are not implemented (stretch/future work).
+- DNSSEC validation is not implemented (stretch/future work).
 - Rate limiting is in-memory and per process.
 - Fonts load from Google Fonts; offline, the UI falls back to system fonts.
 
@@ -97,12 +97,11 @@ right after a change can be normal propagation.
 
 ## UI notes (Oxide Design System)
 
-The UI follows `05_DESIGN_oxide_computer.md`:
+The interface uses these Oxide conventions.
 
 - **Dark-first**, light opt-in with the sun/moon button in the nav (saved in the browser).
 - **OKLCH colour scales** and semantic tokens (`--bg-*`, `--text-*`, `--border-*`) at the top of
-  `static/style.css`. Anchors from the spec are used exactly; the other steps (and the purple hue)
-  are interpolated. Body text tiers were checked at 4.5:1 or better on their intended surfaces.
+  `static/style.css`. Charcoal and warm white surfaces use leaf green actions, ochre information and clay pending states.
 - **Mono uppercase chrome** (buttons, badges, table headers, nav) with ~4% tracking; sans for prose
   with optical tracking. Inter and JetBrains Mono stand in for the proprietary SuisseIntl and GT America Mono.
 - **Tight geometry:** radii 1/2/4/6 px; hairline-plus-ambient-shadow elevation; flat backgrounds, no gradients.
