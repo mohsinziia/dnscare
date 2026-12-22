@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Monitor{% endblock %}
+{% block content %}
+<section class="page-head"><div class="container">
+  <div class="eyebrow">Browser monitoring</div>
+  <h1>Domain monitor</h1>
+  <p class="lead">Keep this page open for scheduled checks. Your last 50 results per domain stay in this browser. Sleeping devices and inactive tabs can delay checks.</p>
+</div></section>
+<div class="container stack" style="padding-block:var(--space-10)">
+  <form id="watch-form" class="card row" style="align-items:end;flex-wrap:wrap">
+    <div class="field" style="flex:1;min-width:12rem">
+      <label for="domain">Domain name</label>
+      <input class="input" name="domain" id="domain" required maxlength="253" placeholder="example.com" value="{{ request.args.get('domain','') }}">
+    </div>
+    <div class="field"><label for="interval">Check every</label>
+      <select class="select" name="interval" id="interval">
+      {% for m in INTERVALS %}<option value="{{ m }}" {% if m == 15 %}selected{% endif %}>{{ m }} minutes</option>{% endfor %}
+      </select>
+    </div>
+    <button class="btn btn-primary" type="submit">Watch domain</button>
+  </form>
+  <noscript>Enable JavaScript to save domains and schedule checks.</noscript>
+  <p role="status" id="notice"></p>
+  <section id="watches" class="stack" aria-label="Watched domains"></section>
+</div>
+<script defer src="{{ url_for('static', filename='watches.js') }}"></script>
+{% endblock %}

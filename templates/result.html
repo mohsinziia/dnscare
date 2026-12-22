@@ -28,7 +28,10 @@
   <aside class="col-4 sidebar" aria-label="Actions and resolvers">
     <div class="card">
       <h2 class="side-title">Watch this domain</h2>
-      {% if watch %}
+      {% if hosted %}
+        <p class="muted">Keep the Monitor page open for scheduled checks. History stays in this browser.</p>
+        <a class="btn btn-primary" href="{{ url_for('monitor_page', domain=r.domain) }}">Set up monitoring</a>
+      {% elif watch %}
         <p class="muted" style="font-size:14px">Re-checked every {{ watch.interval_min }} minutes. Changes are logged on the domain page.</p>
         <div class="alias"><a class="btn btn-secondary btn-sm" href="{{ url_for('domain_page', domain=r.domain) }}">{{ icon('activity') }}View history</a></div>
       {% else %}

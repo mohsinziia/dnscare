@@ -1,0 +1,64 @@
+name: DNSCare production
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dnscare-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.13'
+      - run: python -m pip install -r requirements.txt
+      - run: python -m pytest -q
+
+  deploy:
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'mohsinziia/dnscare'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      VERCEL_PROJECT_ID: prj_ZFKAReGAEwfzaLdqM4Le1v9XltJu
+      VERCEL_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+      - name: Prepare Flask static assets and Vercel CLI
+        run: |
+          mkdir -p public/static
+          cp -R static/. public/static/
+          npm install --global vercel@69.7.0
+      - name: Authenticate for DNSCare only
+        uses: vercel/authenticate-cli-action@1d60c0e74a487523ecfe0345df7d8045e187d70a # v1.0.0
+        with:
+          team: team_KPwQjLfGwLB2tO0Fq0AxzW4W
+          audience: https://github.com/mohsinziia
+          policy: pol_fcc8bad4-e0f8-421d-a07d-a7a629a07460
+      - name: Deploy to production and verify the homepage
+        run: vercel deploy --prod --yes --verify
+      - name: Confirm public monitoring page and assets
+        run: |
+          curl --fail --silent --show-error --retry 3 https://dnscare.vercel.app/monitor | grep -F 'id="watch-form"'
+          curl --fail --silent --show-error --retry 3 https://dnscare.vercel.app/static/watches.js -o /dev/null
