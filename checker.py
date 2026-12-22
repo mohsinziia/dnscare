@@ -53,12 +53,13 @@ def query(name, rtype, resolver_ip):
 def _mx_hostnames(records):
     """Hostnames from MX answers, skipping the null MX ('0 .')."""
     hosts = set()
-    for o in records["MX"].values():
-        if o["status"] == "OK":
-            for v in o["values"]:
-                parts = v.split()
+    for response in records["MX"].values():
+        if response["status"] == "OK":
+            for record in response["values"]:
+                parts = record.split()
                 if len(parts) == 2 and parts[1] != ".":
-                    hosts.add(parts[1].rstrip(".").lower())
+                    hostname = parts[1].rstrip(".").lower()
+                    hosts.add(hostname)
     return sorted(hosts)[:MAX_MX_HOSTS]
 
 

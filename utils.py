@@ -8,6 +8,9 @@ from datetime import datetime, timezone
 
 _SCHEME = re.compile(r"^[a-z][a-z0-9+.\-]*://")
 _LABEL = re.compile(r"^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$")
+SECONDS_PER_MINUTE = 60
+SECONDS_PER_HOUR = 60 * SECONDS_PER_MINUTE
+SECONDS_PER_DAY = 24 * SECONDS_PER_HOUR
 ISO_FMT = "%Y-%m-%dT%H:%M:%SZ"
 
 
@@ -101,11 +104,11 @@ def ago(text, now=None):
     secs = int(((now or now_utc()) - parse_iso(text)).total_seconds())
     if secs < 45:
         return "just now"
-    if secs < 3600:
-        return f"{max(1, secs // 60)} min ago"
-    if secs < 86400:
-        return f"{secs // 3600} h ago"
-    return f"{secs // 86400} d ago"
+    if secs < SECONDS_PER_HOUR:
+        return f"{max(1, secs // SECONDS_PER_MINUTE)} min ago"
+    if secs < SECONDS_PER_DAY:
+        return f"{secs // SECONDS_PER_HOUR} h ago"
+    return f"{secs // SECONDS_PER_DAY} d ago"
 
 
 # --------------------------------------------------------------------------
@@ -120,17 +123,21 @@ class RateLimiter:
     def allow(self, key):
         now = self.clock()
         with self._lock:
-            q = self._hits[key]
-            while q and q[0] <= now - self.window:
-                q.popleft()
-            if len(q) >= self.limit:
+            request_times = self._hits[key]
+            cutoff_time = now - self.window
+
+            # Only count requests inside the current time window.
+            while request_times and request_times[0] <= cutoff_time:
+                request_times.popleft()
+
+            if len(request_times) >= self.limit:
                 return False
-            q.append(now)
+            request_times.append(now)
             return True
 
     def retry_after(self, key):
         with self._lock:
-            q = self._hits[key]
-            if not q:
+            request_times = self._hits[key]
+            if not request_times:
                 return 0
-            return max(1, int(q[0] + self.window - self.clock()) + 1)
+            return max(1, int(request_times[0] + self.window - self.clock()) + 1)
