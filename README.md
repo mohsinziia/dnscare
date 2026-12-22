@@ -1,19 +1,34 @@
 # DNSCARE — DNS Configuration and Resolution Assistant
 
-A doctor's check-up for your domain's DNS. Enter a domain; DNSCARE queries four
-public resolvers, compares the answers, runs 15 diagnostic rules, and explains in
-plain English what works, what is broken and how to fix it. Watched domains are
-re-checked on a schedule and every change is logged.
+DNSCare compares DNS records from Google, Cloudflare, Quad9 and OpenDNS. It explains resolution failures, suggests fixes and tracks changes over time. The domain check runs 15 diagnostic rules. The authoritative server analyzer adds six more.
 
-## Run it (under 10 minutes)
+## Computer Networks project 3
+
+Start the app, enter **example.com**, then open **Records** to compare the four resolvers. Use **Trace** to see how a resolver follows referrals and **Servers** to check authoritative replies. Try **missing.invalid** for a failure explanation. Watch example.com and open its history to see the saved baseline. The scheduler runs while the application is open.
+
+- [Download the 50-second captioned walkthrough](docs/DNSCare-demo.mp4?raw=true)
+- [Read the test plan, results and screenshot gallery](docs/TEST-PLAN.md)
+- Run `python lab.py` after installation for an offline DNS demonstration using real UDP messages on loopback.
+
+![DNSCare home page](docs/01-search.png)
+
+## Architecture
+
+![DNSCare architecture](docs/architecture.svg)
+
+
+## Run locally
 
 ```bash
 python -m venv venv
-venv\Scripts\activate          # Windows   (Linux/macOS: source venv/bin/activate)
-pip install -r requirements.txt
+# Windows PowerShell
+.\venv\Scripts\Activate.ps1
+# On Linux or macOS use source venv/bin/activate instead
+python -m pip install -r requirements.txt
 python app.py                  # open http://127.0.0.1:5000
-pytest                         # unit tests (no network needed)
 ```
+
+Stop the server with Ctrl+C before running `python -m pytest -q` in the same terminal.
 
 If every query times out, your network probably blocks outbound port 53 to public
 resolvers (campus Wi-Fi, firewalls). Try a phone hotspot.
@@ -38,7 +53,7 @@ resolvers (campus Wi-Fi, firewalls). Try a phone hotspot.
 ```
 app.py        Flask routes, rate limiting, starts the scheduler
 checker.py    dnspython queries (thread pool) -> result dict -> rules.evaluate
-rules.py      R1..R15, one small function each (docstring = rule)
+rules.py      R1..R15, diagnostic findings and overall health status
 monitor.py    diff(old, new), check_and_record(), APScheduler tick
 db.py         SQLite: watched_domains, snapshots, events
 authns.py      name server analyzer: probes every NS directly (AA flag, SOA serial, loss, networks)
@@ -55,9 +70,9 @@ check logic. All theme colours live as tokens at the top
 of `static/style.css`; components only use `var(--…)`. The expandable sample on the home page uses illustrative data and makes no DNS requests. JavaScript is optional
 progressive enhancement (tabs, copy buttons, loading overlay).
 
-## Decisions where the PRD was ambiguous
+## Diagnostic decisions
 
-- **R9 is `info`**, not a warning (the PRD table and risk list say info; FR-12 says warning).
+- **R9 is `info`**, not a warning.
 - **R1 and R3 stop evaluation.** If the domain does not exist or nothing answers,
   the other rules would only add noise.
 - **R8 compares definitive answers** (OK, NO_ANSWER, NXDOMAIN), ignoring resolvers that failed; failures are R4's job.

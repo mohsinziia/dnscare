@@ -1,0 +1,4 @@
+working.demo.test OK ['192.0.2.10'] ['R15'] 43.3 ms
+missing.demo.test NXDOMAIN [] ['R1'] 29.1 ms
+failure.demo.test SERVFAIL [] ['R3'] 30.0 ms
+working.demo.test OK ['192.0.2.10'] ['R15'] 27.8 ms
