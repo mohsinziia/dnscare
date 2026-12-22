@@ -78,6 +78,52 @@ check logic. All theme colours live as tokens at the top
 of `static/style.css`; components only use `var(--…)`. The expandable sample on the home page uses illustrative data and makes no DNS requests. JavaScript is optional
 progressive enhancement (tabs, copy buttons, loading overlay).
 
+## Reading a DNSCare report
+
+### What does each record tell you?
+
+| Record | What to look for |
+|---|---|
+| A | An IPv4 address for the name |
+| AAAA | An IPv6 address for the name |
+| NS | The name servers responsible for a zone |
+| MX | The servers that receive email. Lower numbers mean higher priority. |
+| TXT | Text such as a domain verification code or an SPF policy |
+| CNAME | Another name that this alias points to |
+| SOA | Zone details, including a serial number that helps compare copies of the zone |
+
+DNSCare also looks up a TXT record at `_dmarc` under the domain. For
+`example.com`, that means checking `_dmarc.example.com` for a DMARC email policy.
+
+### Why can two resolvers give different answers?
+
+**Check** asks four recursive resolvers to find the answers. Each resolver
+can reuse a cached answer until its time to live (TTL) expires. If an address
+changed recently, one resolver may still have the old address cached.
+A site may also serve different addresses to different regions.
+
+**Trace** shows iterative resolution. For example, a root server directs
+the query to the .com servers, which point to the authoritative servers
+for example.com. Those servers can answer for the domain.
+
+### What does a failed lookup mean?
+
+- **NXDOMAIN** means the queried name does not exist.
+- **NO_ANSWER** means the lookup returned no record of the requested type.
+  A name can have an A record without an AAAA record.
+- **SERVFAIL** means the server could not complete the lookup.
+- **TIMEOUT** means DNSCare did not receive a reply in time.
+
+### How do checks run?
+
+The checker uses a pool of up to 32 threads so it can wait for several DNS
+replies at once. A normal check starts with eight lookups per resolver.
+If it finds mail servers, it also checks their addresses.
+
+Monitor lets you repeat checks every 5, 15, 30 or 60 minutes. The default
+is 15 minutes. On the hosted site, keep the Monitor page open. When running
+locally, keep the Python server running.
+
 ## Diagnostic decisions
 
 - **R9 is `info`**, not a warning.
