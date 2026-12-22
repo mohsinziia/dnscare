@@ -19,7 +19,18 @@ from utils import (InvalidDomain, RateLimiter, ago, fmt_time, to_unicode,
 app = Flask(__name__)
 app.secret_key = os.environ.get("DNSCARE_SECRET") or secrets.token_hex(16)
 app.json.sort_keys = False
-db.init_db()
+HOSTED = os.environ.get("VERCEL") == "1"
+if not HOSTED:
+    db.init_db()
+else:
+    # Hosted watch data belongs to the visitor's browser.
+    @app.before_request
+    def hosted_routes():
+        if request.endpoint in {"snapshot", "domain_page", "monitor_add",
+                                "monitor_delete", "monitor_check_now"}:
+            return redirect(url_for("monitor_page"))
+
+app.jinja_env.globals["hosted"] = HOSTED
 
 limiter = RateLimiter(limit=10, window=60)   # manual checks per IP per minute
 INTERVALS = (5, 15, 30, 60)
@@ -35,7 +46,8 @@ app.jinja_env.globals.update(
 
 
 def _limited():
-    return not limiter.allow(request.remote_addr or "local")
+    client = request.headers.get("x-vercel-forwarded-for") if HOSTED else None
+    return not limiter.allow(client or request.remote_addr or "local")
 
 
 def _interval(raw):
@@ -66,7 +78,7 @@ def check():
                                        "Try again in a moment."), 429
     result = run_check(domain)
     return render_template("result.html", r=result, v=present.build_view(result),
-                           watch=db.get_watch_by_domain(domain), snapshot=None)
+                           watch=None if HOSTED else db.get_watch_by_domain(domain), snapshot=None)
 
 
 @app.get("/snapshot/<int:snapshot_id>")
@@ -154,6 +166,8 @@ def api_check():
 # ---------------------------------------------------------------- monitor
 @app.get("/monitor")
 def monitor_page():
+    if HOSTED:
+        return render_template("browser_monitor.html")
     rows = db.list_watched()
     counts = {"Healthy": 0, "Needs attention": 0, "Broken": 0}
     for r in rows:
@@ -221,7 +235,7 @@ def not_found(_):
 
 
 # ------------------------------------------------------------------- main
-if __name__ == "__main__":
+if __name__ == "__main__" and not HOSTED:
     # use_reloader=False so the scheduler does not start twice (PRD §10.6)
     monitor.start()
     app.run(host="127.0.0.1", port=5000,

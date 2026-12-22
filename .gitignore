@@ -46,3 +46,6 @@ dist/
 .AppleDouble
 .LSOverride
 ._*
+
+# Local Vercel project link
+.vercel/

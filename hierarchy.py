@@ -85,6 +85,10 @@ def _send(ip, qname, qtype):
     import dns.flags
     import dns.message
     import dns.query
+    import ipaddress
+    address = ipaddress.IPv4Address(ip)
+    if not address.is_global or address.is_multicast:
+        raise ValueError("Only public unicast name servers are supported")
     query = dns.message.make_query(qname, qtype, flags=0)
     start = time.perf_counter()
     resp = dns.query.udp(query, ip, timeout=TIMEOUT)

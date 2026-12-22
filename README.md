@@ -2,6 +2,14 @@
 
 DNSCare compares DNS records from Google, Cloudflare, Quad9 and OpenDNS. It explains resolution failures, suggests fixes and tracks changes over time. The domain check runs 15 diagnostic rules. The authoritative server analyzer adds six more.
 
+## Live website
+
+[Open DNSCare](https://dnscare.vercel.app) · [Deployment history](https://github.com/mohsinziia/dnscare/actions/workflows/deploy.yml)
+
+Every push to `main`, including a merged pull request, runs the tests and deploys the passing build to Vercel. Pull requests run tests only. The deployment job uses GitHub OIDC for short-lived access to the DNSCare project. The team, project and policy identifiers in the workflow are public configuration. No personal access token is needed.
+
+On the website, keep the Monitor page open for checks. The browser stores up to eight watches and 50 summaries per domain. Clearing site data removes that history. The local version below uses SQLite and runs the scheduler while the server is running.
+
 ## Computer Networks project 3
 
 Start the app, enter **example.com**, then open **Records** to compare the four resolvers. Use **Trace** to see how a resolver follows referrals and **Servers** to check authoritative replies. Try **missing.invalid** for a failure explanation. Watch example.com and open its history to see the saved baseline. The scheduler runs while the application is open.
