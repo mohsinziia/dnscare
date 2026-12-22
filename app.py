@@ -34,6 +34,7 @@ app.jinja_env.globals["hosted"] = HOSTED
 
 limiter = RateLimiter(limit=10, window=60)   # manual checks per IP per minute
 INTERVALS = (5, 15, 30, 60)
+DEFAULT_INTERVAL = 15
 EXAMPLES = ["google.com", "example.com", "thisdomaindoesnotexist12345.com"]
 
 
@@ -54,8 +55,11 @@ def _interval(raw):
     try:
         value = int(raw)
     except (TypeError, ValueError):
-        return 15
-    return value if value in INTERVALS else 15
+        return DEFAULT_INTERVAL
+
+    if value in INTERVALS:
+        return value
+    return DEFAULT_INTERVAL
 
 
 # ------------------------------------------------------------------ pages
