@@ -155,15 +155,11 @@ def api_check():
 @app.get("/monitor")
 def monitor_page():
     rows = db.list_watched()
-    events = db.recent_events(24, limit=50)
     counts = {"Healthy": 0, "Needs attention": 0, "Broken": 0}
     for r in rows:
         if r["last_status"] in counts:
             counts[r["last_status"]] += 1
-    alerts = [e for e in events if e["severity"] in ("error", "warning")]
-    return render_template("monitor.html", rows=rows, events=events, alerts=alerts,
-                           counts=counts,
-                           has_errors=any(e["severity"] == "error" for e in alerts))
+    return render_template("monitor.html", rows=rows, counts=counts, **db.recent_summary())
 
 
 @app.post("/monitor/add")
@@ -202,8 +198,8 @@ def monitor_check_now(watch_id):
         monitor.check_and_record(row["domain"])
         flash(f"Checked {to_unicode(row['domain'])}.", "success")
     nxt = request.form.get("next", "")
-    safe = nxt.startswith("/") and not nxt.startswith("//")   # no open redirects
-    return redirect(nxt if safe else url_for("monitor_page"))
+    detail = url_for("domain_page", domain=row["domain"]) if row else None
+    return redirect(detail if detail and nxt == detail else url_for("monitor_page"))
 
 
 @app.get("/domain/<domain>")

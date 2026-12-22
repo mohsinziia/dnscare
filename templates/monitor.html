@@ -17,13 +17,13 @@
   <div class="banner tone-{{ tone }}" role="alert">
     {{ icon('x-circle' if has_errors else 'alert-triangle') }}
     <div style="flex:1">
-      <div class="banner-title">{{ alerts|length }} alert{{ 's' if alerts|length != 1 }} in the last 24 hours</div>
+      <div class="banner-title">{{ alert_count }} alert{{ 's' if alert_count != 1 }} in the last 24 hours</div>
       <ul>
-        {% for e in alerts[:6] %}
+        {% for e in alerts %}
         <li><strong class="mono">{{ e.domain }}</strong> · {{ e.message }} <span class="meta">({{ e.detected_at|ago }})</span></li>
         {% endfor %}
       </ul>
-      {% if alerts|length > 6 %}<p class="banner-body" style="margin-top:var(--space-2)">Plus {{ alerts|length - 6 }} more. Open a domain to see its full log.</p>{% endif %}
+      {% if alert_count > 6 %}<p class="banner-body" style="margin-top:var(--space-2)">Plus {{ alert_count - 6 }} more. Open a domain to see its full log.</p>{% endif %}
     </div>
   </div>
   {% endif %}
@@ -42,7 +42,7 @@
       </div>
     </div>
     <div class="card stat">
-      <div class="stat-num">{{ events|length }}</div>
+      <div class="stat-num">{{ event_count }}</div>
       <div class="stat-label">Changes in the last 24 hours</div>
     </div>
   </div>

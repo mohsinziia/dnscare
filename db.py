@@ -2,7 +2,7 @@
 import json
 import os
 import sqlite3
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from datetime import timedelta
 
 from utils import iso, now_utc, parse_iso
@@ -110,15 +110,15 @@ def due_domains(now=None):
     return due
 
 
-def update_watch(domain, status, checked_at):
-    with connect() as c:
+def update_watch(domain, status, checked_at, *, conn=None):
+    with (nullcontext(conn) if conn is not None else connect()) as c:
         c.execute("UPDATE watched_domains SET last_status=?, last_checked=? WHERE domain=?",
                   (status, checked_at, domain))
 
 
 # ------------------------------------------------------------- snapshots
-def save_snapshot(domain, result):
-    with connect() as c:
+def save_snapshot(domain, result, *, conn=None):
+    with (nullcontext(conn) if conn is not None else connect()) as c:
         c.execute("INSERT INTO snapshots(domain, checked_at, status, result_json) "
                   "VALUES (?,?,?,?)",
                   (domain, result["checked_at"], result["status"], json.dumps(result)))
@@ -127,8 +127,8 @@ def save_snapshot(domain, result):
                   (domain, domain, KEEP_SNAPSHOTS))   # retention
 
 
-def last_snapshot(domain):
-    with connect() as c:
+def last_snapshot(domain, *, conn=None):
+    with (nullcontext(conn) if conn is not None else connect()) as c:
         row = c.execute("SELECT result_json FROM snapshots WHERE domain=? "
                         "ORDER BY id DESC LIMIT 1", (domain,)).fetchone()
     return json.loads(row["result_json"]) if row else None
@@ -147,10 +147,10 @@ def get_snapshot(snapshot_id):
 
 
 # ---------------------------------------------------------------- events
-def add_events(domain, events, detected_at):
+def add_events(domain, events, detected_at, *, conn=None):
     if not events:
         return
-    with connect() as c:
+    with (nullcontext(conn) if conn is not None else connect()) as c:
         c.executemany(
             "INSERT INTO events(domain, detected_at, event_type, severity, message) "
             "VALUES (?,?,?,?,?)",
@@ -164,8 +164,17 @@ def list_events(domain, limit=100):
                          (domain, limit)).fetchall()
 
 
-def recent_events(hours=24, limit=50):
+def recent_summary(hours=24):
+    """Count the whole window, but fetch only the six visible alerts."""
     since = iso(now_utc() - timedelta(hours=hours))
     with connect() as c:
-        return c.execute("SELECT * FROM events WHERE detected_at>=? ORDER BY id DESC LIMIT ?",
-                         (since, limit)).fetchall()
+        c.execute("BEGIN")
+        counts = dict(c.execute(
+            "SELECT severity, COUNT(*) FROM events WHERE detected_at>=? GROUP BY severity",
+            (since,)))
+        alerts = c.execute(
+            "SELECT * FROM events WHERE detected_at>=? AND severity IN ('error','warning') "
+            "ORDER BY id DESC LIMIT 6", (since,)).fetchall()
+    errors = counts.get("error", 0)
+    return dict(event_count=sum(counts.values()), alerts=alerts, has_errors=bool(errors),
+                alert_count=errors + counts.get("warning", 0))

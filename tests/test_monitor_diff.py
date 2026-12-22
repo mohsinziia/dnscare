@@ -52,3 +52,8 @@ def test_union_across_resolvers_ignores_per_resolver_differences():
     same_union = evaluated(A={"Google": ok(["1.1.1.1", "2.2.2.2"]), "Cloudflare": ok(["1.1.1.1", "2.2.2.2"]),
                               "Quad9": ok(["1.1.1.1", "2.2.2.2"]), "OpenDNS": ok(["1.1.1.1", "2.2.2.2"])})
     assert "RECORD_CHANGED" not in kinds(diff(both, same_union))
+
+
+def test_recovery_has_no_record_baseline():
+    assert "RECORD_CHANGED" not in kinds(diff(evaluated(A=st("TIMEOUT")), evaluated()))
+    assert "RECORD_CHANGED" in kinds(diff(evaluated(A=st("NO_ANSWER")), evaluated()))

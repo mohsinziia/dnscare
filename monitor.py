@@ -36,8 +36,8 @@ def diff(old, new):
     for key in new["records"]:
         if key not in old["records"]:
             continue
-        outs = outcomes(new, key)
-        if outs and all(o["status"] in FAIL for o in outs):
+        if any(not any(o["status"] not in FAIL for o in outcomes(result, key))
+               for result in (old, new)):
             continue
         before, after = ok_values(old, key), ok_values(new, key)
         if set(before) != set(after):
@@ -61,12 +61,23 @@ def diff(old, new):
 # ------------------------------------------------------------ run + save
 def check_and_record(domain):
     """The one code path for scheduled runs and 'Check now'."""
+    watch = db.get_watch_by_domain(domain)
     new = run_check(domain)
-    old = db.last_snapshot(domain)
-    events = diff(old, new) if old else []   # first snapshot creates no events
-    db.save_snapshot(domain, new)
-    db.add_events(domain, events, new["checked_at"])
-    db.update_watch(domain, new["status"], new["checked_at"])
+    if not watch:
+        return new, []
+    # Never hold a database lock during network I/O. Reject stale completions
+    # if another check won the race or the watch was removed and recreated.
+    with db.connect() as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        current = conn.execute("SELECT last_checked FROM watched_domains WHERE id=?",
+                               (watch["id"],)).fetchone()
+        if not current or current["last_checked"] != watch["last_checked"]:
+            return new, []
+        old = db.last_snapshot(domain, conn=conn)
+        events = diff(old, new) if old else []
+        db.save_snapshot(domain, new, conn=conn)
+        db.add_events(domain, events, new["checked_at"], conn=conn)
+        db.update_watch(domain, new["status"], new["checked_at"], conn=conn)
     for e in events:                          # FR-23: console alert
         level = logging.WARNING if e["severity"] in ("error", "warning") else logging.INFO
         log.log(level, "[%s] %s %s", domain, e["event_type"], e["message"])
