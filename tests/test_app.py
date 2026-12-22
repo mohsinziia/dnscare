@@ -187,3 +187,13 @@ def test_snapshot_rolls_back_on_write_failure(monkeypatch):
     with pytest.raises(RuntimeError):
         monitor.check_and_record("rollback.test")
     assert db.last_snapshot("rollback.test") is None
+
+
+def test_supported_monitoring_intervals():
+    for minutes in (5, 15, 30, 60):
+        assert app_module._interval(str(minutes)) == minutes
+
+
+def test_invalid_monitoring_intervals_default_to_15_minutes():
+    for value in (None, "", "abc", "-5", "0", "10", "100"):
+        assert app_module._interval(value) == 15

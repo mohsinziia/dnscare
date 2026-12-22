@@ -54,3 +54,13 @@ def test_ago():
     assert ago("2026-12-01T11:57:00Z", now) == "3 min ago"
     assert ago("2026-12-01T11:59:50Z", now) == "just now"
     assert ago(None) == "Never"
+
+
+def test_ago_at_hour_and_day_boundaries():
+    from datetime import datetime, timezone
+
+    now = datetime(2026, 12, 5, 12, 0, 0, tzinfo=timezone.utc)
+    assert ago("2026-12-05T11:00:01Z", now) == "59 min ago"
+    assert ago("2026-12-05T11:00:00Z", now) == "1 h ago"
+    assert ago("2026-12-04T12:00:01Z", now) == "23 h ago"
+    assert ago("2026-12-04T12:00:00Z", now) == "1 d ago"
