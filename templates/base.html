@@ -6,11 +6,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}DNS check-up{% endblock %} · DNSCARE</title>
   <meta name="color-scheme" content="dark light">
-  <meta name="theme-color" content="#0e1013" id="theme-color">
+  <meta name="theme-color" content="#0f0f0a" id="theme-color">
   <meta name="description" content="DNSCARE checks a domain's DNS across public resolvers and explains in plain English what is working, what is broken and how to fix it.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
   <script>
     document.documentElement.classList.add('js');
@@ -60,7 +60,7 @@
     </nav>
     <div class="nav-tools">
       {% if request.endpoint != 'index' %}
-      <a class="btn btn-primary btn-sm nav-action" href="{{ url_for('index') }}#check">Check a domain</a>
+      <a class="btn btn-primary btn-sm nav-action" href="{{ url_for('index') }}#check">New check</a>
       {% endif %}
       <button class="btn btn-ghost btn-icon" type="button" data-theme-toggle aria-label="Switch to light theme" title="Switch theme">{{ icon('sun') }}</button>
       <button class="btn btn-ghost btn-icon nav-toggle" type="button" aria-controls="nav" aria-expanded="false" data-nav-toggle>{{ icon('menu') }}<span class="sr-only">Menu</span></button>
@@ -68,6 +68,7 @@
   </div>
 </header>
 
+<div id="copy-notice" role="status"></div>
 <main id="main">
   {% with messages = get_flashed_messages(with_categories=true) %}
   {% if messages %}

@@ -35,18 +35,27 @@
     var btn = e.target.closest('[data-copy]');
     if (!btn) return;
     var text = btn.getAttribute('data-copy');
+    var notice = document.getElementById('copy-notice');
+    function announce(message) {
+      clearTimeout(notice.timer);
+      notice.textContent = message;
+      notice.timer = setTimeout(function () { notice.textContent = ''; }, 3000);
+    }
+    function failed() { announce('Copy failed. Select the text and copy it manually.'); }
     var done = function () {
+      announce('Copied to clipboard');
       btn.setAttribute('data-done', 'true');
       btn.setAttribute('aria-label', 'Copied');
       setTimeout(function () { btn.removeAttribute('data-done'); btn.setAttribute('aria-label', 'Copy to clipboard'); }, 1500);
     };
     if (navigator.clipboard && window.isSecureContext) {
-      navigator.clipboard.writeText(text).then(done);
+      navigator.clipboard.writeText(text).then(done, failed);
     } else {
       var ta = document.createElement('textarea');
       ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
       document.body.appendChild(ta); ta.select();
-      try { document.execCommand('copy'); done(); } catch (err) { /* ignore */ }
+      try { document.execCommand('copy') ? done() : failed(); } catch (err) { failed(); }
+      btn.focus();
       document.body.removeChild(ta);
     }
   });
@@ -99,6 +108,12 @@
     var wrap = document.createElement('div'); wrap.className = 'listbox';
     var trigger = document.createElement('button');
     trigger.type = 'button'; trigger.className = 'listbox-trigger';
+    trigger.setAttribute('role', 'combobox');
+    if (select.labels.length) {
+      var label = select.labels[0];
+      label.id = label.id || select.id + '-label';
+      trigger.setAttribute('aria-labelledby', label.id);
+    }
     trigger.setAttribute('aria-haspopup', 'listbox'); trigger.setAttribute('aria-expanded', 'false');
     var value = document.createElement('span'); value.className = 'listbox-value';
     trigger.appendChild(value); trigger.appendChild(svgIcon('updown'));
@@ -122,7 +137,8 @@
         li.setAttribute('aria-selected', i === select.selectedIndex ? 'true' : 'false');
         li.dataset.active = i === active ? 'true' : 'false';
       });
-      trigger.setAttribute('aria-activedescendant', menu.hidden ? '' : options[active].id);
+      if (menu.hidden) trigger.removeAttribute('aria-activedescendant');
+      else trigger.setAttribute('aria-activedescendant', options[active].id);
     }
     function open() {
       active = Math.max(0, select.selectedIndex); menu.hidden = false;
@@ -190,7 +206,7 @@
     var node = e.target.closest('[data-open]');
     if (node) {
       var target = document.getElementById(node.getAttribute('data-open'));
-      if (target) { e.preventDefault(); target.open = true; target.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+      if (target) { e.preventDefault(); target.open = true; target.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'start' }); }
     }
   });
 
@@ -205,7 +221,7 @@
       var use = themeBtn.querySelector('use'); if (use) use.setAttribute('href', light ? '#i-moon' : '#i-sun');
     }
     var meta = document.getElementById('theme-color');
-    if (meta) meta.setAttribute('content', light ? '#fcfcfc' : '#0e1013');
+    if (meta) meta.setAttribute('content', light ? '#fcfcfc' : '#0f0f0a');
   }
   if (themeBtn) {
     themeBtn.addEventListener('click', function () {
@@ -223,7 +239,21 @@
   if (toggle && nav) {
     toggle.addEventListener('click', function () {
       var open = nav.classList.toggle('is-open');
-      toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+      toggle.setAttribute('aria-expanded', String(open));
+      if (open) nav.querySelector('.nav-link').focus();
+    });
+    function closeNav() {
+      nav.classList.remove('is-open');
+      toggle.setAttribute('aria-expanded', 'false');
+    }
+    nav.addEventListener('click', function (e) {
+      if (e.target.closest('.nav-link')) closeNav();
+    });
+    nav.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && nav.classList.contains('is-open')) {
+        closeNav();
+        toggle.focus();
+      }
     });
   }
 
