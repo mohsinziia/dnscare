@@ -223,12 +223,16 @@
     var meta = document.getElementById('theme-color');
     if (meta) meta.setAttribute('content', light ? '#fcfcfc' : '#0f0f0a');
   }
+  function switchTheme() {
+    var next = root.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+    root.setAttribute('data-theme', next);
+    try { localStorage.setItem('dnscare-theme', next); } catch (e) { /* ignore */ }
+    paintTheme();
+  }
   if (themeBtn) {
     themeBtn.addEventListener('click', function () {
-      var next = root.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
-      root.setAttribute('data-theme', next);
-      try { localStorage.setItem('dnscare-theme', next); } catch (e) { /* ignore */ }
-      paintTheme();
+      if (window.dnsBuddy) window.dnsBuddy.changeTheme(themeBtn, switchTheme);
+      else switchTheme();
     });
   }
   paintTheme();

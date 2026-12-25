@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% from "_macros.html" import icon, rec %}
+{% from "_buddy.html" import buddy %}
 {% block title %}A check-up for your domain's DNS{% endblock %}
 
 {% block content %}
@@ -13,6 +14,12 @@
         <div class="field">
           <label for="domain">Domain name</label>
           <div class="search">
+            <div class="buddy-stage" aria-hidden="true">
+              {{ buddy('puzzled' if error else 'check') }}
+              {{ buddy('sit') }}
+              <kbd class="buddy-key"></kbd>
+            </div>
+            <span class="buddy-copy" aria-hidden="true"></span>
             <input class="input input-mono" id="domain" name="domain" type="text" value="{{ value }}"
                    placeholder="Enter a domain or URL" autocomplete="off" autocapitalize="none" spellcheck="false"
                    {% if error %}aria-invalid="true" aria-describedby="domain-error"{% else %}aria-describedby="domain-help"{% endif %}>

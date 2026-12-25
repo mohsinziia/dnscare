@@ -1,0 +1,202 @@
+/* One hand-drawn character. SVG joints below use the 100 × 110 viewBox. */
+.buddy {
+  display:block; width:80px; height:auto; overflow:visible; flex:none;
+  color:var(--text-raise); pointer-events:none; user-select:none;
+}
+.buddy .accent, .buddy .dash { stroke:var(--text-accent); }
+.buddy .scarf { fill:var(--text-accent); stroke:var(--bg-default); stroke-width:1.2; }
+.buddy .glass { stroke:var(--text-accent); fill:var(--bg-accent-secondary); }
+.buddy .head { transform-origin:50px 43px; }
+.buddy .tail { transform-origin:46px 48px; }
+.buddy .eyes { transform-origin:50px 22px; }
+.buddy .hand { transform-origin:78px 48px; }
+.buddy .arm, .buddy .gear { transform-origin:49px 55px; }
+.buddy .question { opacity:var(--curious,0); transform-origin:82px 27px; }
+.buddy .torso { transform-origin:49px 75px; }
+
+/* Stand on the rim of the search field, directly above the action. */
+.hero form { margin-top:76px; }
+.hero .search { position:relative; }
+.buddy-stage { position:absolute; bottom:calc(100% - 3px); right:37px; width:84px; height:92.4px; pointer-events:none; user-select:none; }
+.buddy-stage .buddy { position:absolute; inset:0; width:100%; }
+.buddy-title { display:flex; align-items:center; gap:12px; }
+.buddy-title h1 { min-width:0; overflow-wrap:anywhere; }
+.buddy-title > .buddy { margin-block:-16px -6px; }
+.buddy-arrival { flex:none; width:72px; position:relative; margin-block:-14px -4px; }
+.buddy-arrival .buddy { width:100%; }
+.buddy-arrival .buddy-run { display:none; position:absolute; inset:0; }
+@media (max-width:639px) {
+  .buddy-stage { right:8px; }
+  .buddy-title { gap:6px; }
+  .buddy-title > .buddy, .buddy-arrival { width:62px; margin-block:-9px 0; }
+}
+
+/* On submit, the moving Earth is the ground under the runner's feet. */
+.buddy-track { position:relative; padding-top:52px; }
+.buddy-track .buddy { position:absolute; top:0; left:50%; transform:translateX(-50%); width:72px; }
+.loading-card { min-width:0; max-height:95dvh; overflow:auto; }
+.loading-title { overflow-wrap:anywhere; }
+.buddy-run .head { transform:translate(7px,-1px) rotate(8deg); }
+.buddy-run .gaze { transform:translateX(5px); }
+.buddy-run .scarf { transform:translate(4px,-1px); }
+.buddy-run .tail { transform:rotate(17deg); }
+.buddy-run .far { opacity:.66; }
+.buddy-run .stride { transform-origin:45px 73px; transform:rotate(-45deg); }
+.buddy-run .shin { transform-origin:46px 89px; transform:rotate(32deg); }
+.buddy-run .pump { transform-origin:50px 54px; transform:rotate(62deg); }
+.buddy-run .stride.far { transform:rotate(35deg); }
+.buddy-run .pump.far { transform:rotate(-52deg); }
+
+/* Resting expressions are also the reduced-motion poses. */
+.buddy-watch .tail { transform:rotate(-19deg); }
+.buddy-puzzled, .search:has(.btn:is(:hover,:focus-visible)) .buddy {
+  --tilt:rotate(9deg);
+  --reach:rotate(-9deg);
+  --scratch:rotate(-39deg);
+  --curious:1;
+}
+.buddy:is(.buddy-check,.buddy-puzzled) .head { transform:var(--tilt,rotate(-5deg)); }
+.buddy .arm { transform:var(--reach,none); }
+.buddy .hand { transform:var(--scratch,none); }
+.search:has(input:focus) .gaze { transform:translate(-3px,2px); }
+.search:has(.btn:is(:hover,:focus-visible)) .gaze { transform:translate(3px,-2px); }
+
+@media (prefers-reduced-motion:no-preference) {
+  .buddy .eyes { animation:buddy-blink 4.2s infinite; }
+  .buddy .head, .buddy .arm, .buddy .hand, .buddy .gaze { transition:transform .22s ease-out; }
+  .buddy .question { transition:opacity .15s; }
+  .buddy-check .torso { animation:buddy-breathe 3.1s ease-in-out infinite; }
+  .buddy-check .hand, .buddy-happy .hand { animation:buddy-wave .46s .2s 3 ease-in-out; }
+  .search:has(.btn:is(:hover,:focus-visible)) .hand,
+  .buddy-puzzled .hand { animation:buddy-scratch .38s .22s infinite ease-in-out; }
+  .search:has(.btn:is(:hover,:focus-visible)) .question {
+    animation:buddy-pop .33s .12s backwards;
+  }
+  .search:has(.btn:active) .torso { transform:skewX(-12deg) scaleY(.87); animation:none; }
+  .buddy-watch .gaze { animation:buddy-scan 5s infinite; }
+  .buddy-watch .glint { animation:buddy-shine 5s infinite; }
+  main:has(:is(.add-form,#watch-form,.actions) .btn:is(:hover,:focus-visible), #watch-form .btn:disabled) .buddy-watch .torso {
+    animation:buddy-peek 1.4s ease-in-out infinite;
+  }
+  .buddy-trace .gear { animation:buddy-inspect 4s ease-in-out infinite; }
+  .buddy-servers .gear { animation:buddy-turn .55s .2s 2; }
+  .page-head:has(.btn:is(:hover,:focus-visible)) .gear { animation:buddy-turn .55s infinite; }
+
+  /* Two footfalls per stride. The heel folds up during the recovery. */
+  .buddy-run .near { --phase:0s; }
+  .buddy-run .far { --phase:-.28s; }
+  .buddy-run .stride { animation:buddy-stride .56s var(--phase) ease-in-out infinite; }
+  .buddy-run .shin { animation:buddy-knee .56s var(--phase) linear infinite; }
+  .buddy-run .pump { animation:buddy-pump .56s var(--phase) ease-in-out infinite; }
+  .buddy-run .figure { animation:buddy-bob .28s ease-in-out infinite; }
+  .buddy-run .dash { animation:buddy-speed .28s infinite; }
+  .buddy-run .tail { animation:buddy-flutter .28s infinite alternate; }
+
+  /* Finish a stride on the results page even when the lookup was instant. */
+  .buddy-arrival { margin-left:14px; clip-path:inset(-5px -5px -5px -14px); }
+  .buddy-arrival .buddy-run { display:block; animation:buddy-arrive .62s forwards; }
+  .buddy-arrival .buddy:not(.buddy-run) { animation:buddy-land .32s .6s backwards; transform-origin:50% 95%; }
+  .buddy-arrival .hand { animation-delay:.8s; }
+}
+
+@keyframes buddy-blink {
+  0%,43%,47%,100% { transform:scaleY(1); } 45% { transform:scaleY(.08); }
+}
+@keyframes buddy-breathe { 50% { transform:scaleY(.965) rotate(-2deg); } }
+@keyframes buddy-wave { 50% { transform:rotate(-32deg); } }
+@keyframes buddy-scratch {
+  0%,100% { transform:rotate(-34deg); } 50% { transform:rotate(-39deg) translateY(-4px); }
+}
+@keyframes buddy-pop {
+  from { transform:scale(.25); opacity:0; } 70% { transform:scale(1.2); }
+}
+@keyframes buddy-scan {
+  0%,15%,65%,100% { transform:none; }
+  20%,37% { transform:translateX(-3px); }
+  42%,60% { transform:translateX(3px); }
+}
+@keyframes buddy-shine { 0%,30%,40%,100% { opacity:.45; } 35% { opacity:1; transform:translateX(5px); } }
+@keyframes buddy-peek { 25% { transform:rotate(-8deg); } 75% { transform:rotate(8deg); } }
+@keyframes buddy-inspect { 40%,55% { transform:rotate(18deg); } }
+@keyframes buddy-turn { 50% { transform:rotate(24deg); } }
+@keyframes buddy-stride { 0%,100% { transform:rotate(-57deg); } 50% { transform:rotate(36deg); } }
+@keyframes buddy-knee {
+  0%,100% { transform:rotate(37deg); } 25% { transform:rotate(5deg); }
+  50% { transform:rotate(46deg); } 73% { transform:rotate(94deg); }
+}
+@keyframes buddy-pump { 0%,100% { transform:rotate(71deg); } 50% { transform:rotate(-53deg); } }
+@keyframes buddy-bob { 0%,100% { transform:translateY(-2px); } 50% { transform:translateY(6px); } }
+@keyframes buddy-speed { from { transform:translateX(6px); } to { transform:translateX(-7px); opacity:0; } }
+@keyframes buddy-flutter { from { transform:rotate(13deg); } to { transform:rotate(28deg); } }
+@keyframes buddy-arrive {
+  from { transform:translateX(-38%); opacity:0; }
+  20%,94% { opacity:1; }
+  to { transform:none; opacity:0; visibility:hidden; display:none; }
+}
+@keyframes buddy-land {
+  from { opacity:0; transform:scale(.95,1.05); }
+  35% { opacity:1; transform:scale(1.08,.9); }
+  70% { transform:scale(.97,1.04); }
+}
+
+/* A reversible baseball cap. The brim sits above the eyes and goggles. */
+.buddy .cap { display:none; fill:var(--text-accent); transform-origin:50px 10px; }
+[data-cap="front"] .buddy .cap, [data-cap="back"] .buddy .cap { display:block; }
+[data-cap="back"] .buddy .cap { transform:scaleX(-1); }
+.buddy-watch .cap { translate:0 -3px; }
+.buddy-stage .buddy-sit, .buddy-stage.sitting .buddy:not(.buddy-sit) { visibility:hidden; }
+.buddy-stage.sitting .buddy-sit { visibility:visible; }
+.buddy-sit .head { transform:rotate(-14deg); }
+.buddy-sit .scarf { transform:translateX(98px) scaleX(-1); }
+.buddy-sit .gaze { transform:translate(-3px,2px); }
+.buddy-sit .tap { transform-origin:49px 55px; }
+.buddy-stage .writing, .drawing .free-hand, .drawing .question { display:none; }
+.drawing .writing { display:block; }
+.drawing .buddy-check .torso { animation:none; }
+.drawing .buddy-check .head { transform:rotate(-14deg); }
+.drawing .buddy-check .gaze { transform:translate(-3px,2px); }
+.drawing .buddy-check .arm { transform:rotate(66deg); }
+.drawing .buddy-check .hand { transform:rotate(59deg); animation:none; }
+.drawing .buddy-check .tail { transform:rotate(-24deg); }
+.buddy-key {
+  position:absolute; top:29%; right:100%; white-space:nowrap; color:var(--text-raise);
+  background:var(--bg-secondary); padding:4px 8px; font:500 12px/1.3 var(--font-mono);
+  border:1px solid var(--border-control); border-radius:6px; box-shadow:0 3px var(--border-control);
+}
+.buddy-key:empty, .buddy-copy:empty { display:none; }
+.buddy-copy {
+  position:absolute; pointer-events:none; user-select:none; z-index:1; overflow:hidden;
+  white-space:pre; text-overflow:ellipsis; font:400 16px/24px var(--font-sans);
+  letter-spacing:0; border-radius:4px; transform-origin:center;
+  color:transparent; background:color-mix(in oklch,var(--text-accent) 32%,transparent);
+}
+.buddy-copy.flying { color:var(--text-on-accent); background:var(--bg-accent); }
+@media (prefers-reduced-motion:no-preference) {
+  .sitting .buddy-sit .figure { transform-origin:50px 104px; animation:buddy-sit .32s ease-out; }
+  .sitting .tap { animation:buddy-tap .32s ease-in-out infinite; }
+  .sitting .head { animation:buddy-nod 2.4s ease-in-out infinite; }
+  .sitting .prompt { animation:buddy-cursor 1.4s steps(2) infinite; }
+  .sitting.pasted .notebook { animation:buddy-receive .5s ease-out; }
+}
+@keyframes buddy-sit { from { transform:translateY(-9px); } 60% { transform:scale(1.04,.92); } }
+@keyframes buddy-tap { 50% { transform:rotate(18deg); } }
+@keyframes buddy-nod { 50% { transform:rotate(-20deg) translateY(2px); } }
+@keyframes buddy-cursor { 50% { opacity:.25; } }
+@keyframes buddy-receive { 35% { filter:drop-shadow(0 0 6px var(--text-accent)); } }
+
+/* The remote is aimed at the actual button, including in the mobile nav. */
+.buddy-changing { opacity:0; }
+.buddy-change { position:fixed; z-index:40; pointer-events:none; user-select:none; }
+.buddy-change .buddy { width:100%; }
+.buddy-remote .aim { transform-origin:49px 55px; animation:buddy-aim .24s ease-out; }
+.buddy-remote .head { transform:rotate(9deg); }
+.buddy-remote .gaze { transform:translate(3px,-3px); }
+.buddy-remote .remote { transform:translate(79px,48px) rotate(var(--angle)); }
+.buddy-remote .power { fill:var(--text-accent); }
+.buddy-remote .thumb { animation:buddy-press .25s .17s ease-in-out; }
+.buddy-remote .signal path { opacity:0; animation:buddy-send .31s .23s linear; }
+.buddy-remote .signal path:nth-child(2) { animation-delay:.3s; }
+.buddy-remote .signal path:nth-child(3) { animation-delay:.37s; }
+@keyframes buddy-aim { from { transform:rotate(82deg); opacity:0; } }
+@keyframes buddy-press { 50% { transform:translate(3px,4px); } }
+@keyframes buddy-send { 30%,70% { opacity:1; } to { transform:translateX(6px); } }
