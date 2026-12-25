@@ -15,6 +15,7 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
   <script>
     document.documentElement.classList.add('js');
+    try { document.documentElement.dataset.cap = sessionStorage.getItem('dnscare-cap') || 'none'; } catch (e) {}
     try { var t = localStorage.getItem('dnscare-theme'); if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t); } catch (e) {}
   </script>
   <link rel="stylesheet" href="{{ url_for('static', filename='globe.css') }}">

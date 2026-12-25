@@ -140,9 +140,15 @@
 }
 
 /* A reversible baseball cap. The brim sits above the eyes and goggles. */
-.buddy .cap { display:none; fill:var(--text-accent); transform-origin:50px 10px; }
+.buddy .cap { display:none; fill:var(--text-accent); transform-origin:68px 14px; }
 [data-cap="front"] .buddy .cap, [data-cap="back"] .buddy .cap { display:block; }
-[data-cap="back"] .buddy .cap { transform:scaleX(-1); }
+.buddy .brim { transform-origin:50px 10px; }
+[data-cap="back"] .buddy .brim { transform:scaleX(-1); }
+.buddy .grip { display:none; }
+.fitting .buddy-check .cap, .fitting .grip { display:block; }
+.fitting .buddy-check .torso, .fitting .buddy-check .hand { animation:none; }
+.fitting .buddy-check .head, .fitting .buddy-check .arm, .fitting .buddy-check .hand { transform:none; }
+.fitting .buddy-check .gaze { transform:translate(3px,-2px); }
 .buddy-watch .cap { translate:0 -3px; }
 .buddy-stage .buddy-sit, .buddy-stage.sitting .buddy:not(.buddy-sit) { visibility:hidden; }
 .buddy-stage.sitting .buddy-sit { visibility:visible; }

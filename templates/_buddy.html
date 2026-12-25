@@ -24,7 +24,7 @@
       <path d="M62 84L34 85l-7 18h-6M62 84l-19 3-5 17h-6"/>
     </g>
     {% else %}
-    <path d="M49 75Q48 87 36 104M49 75l15 28"/>
+    <path class="legs" d="M49 75Q48 87 36 104M49 75l15 28"/>
     {% endif %}
     <g class="torso"{% if pose == 'sit' %} transform="translate(13 9)"{% endif %}>
       <path d="{{ 'M45 73Q51 55 55 40' if pose == 'run' else 'M49 75Q50 63 48 40' }}"/>
@@ -51,8 +51,10 @@
         </g>
         <g class="cap" stroke-width="1.8" stroke="var(--bg-default)">
           <path d="M29 15Q31-3 51-3Q70-3 72 15Z"/>
-          <path d="M51-3Q60 0 60 13M49-4h4" fill="none"/>
-          <path d="M51 13Q70 10 83 14Q83 20 51 16Z"/>
+          <g class="brim">
+            <path d="M51-3Q60 0 60 13M49-4h4" fill="none"/>
+            <path d="M51 13Q70 10 83 14Q83 20 51 16Z"/>
+          </g>
         </g>
       </g>
       <g class="scarf">
@@ -92,6 +94,7 @@
         <path d="M49 55Q63 58 78 48"/>
         <path class="hand" d="M78 48Q87 40 89 30"/>
       </g>
+      {% if pose == 'check' %}<circle class="grip" r="3.2" stroke="none" fill="currentColor"/>{% endif %}
       {% if pose == 'happy' %}
       <path class="accent spark" d="M16 10v14M9 17h14M84 7v10M79 12h10"/>
       {% else %}

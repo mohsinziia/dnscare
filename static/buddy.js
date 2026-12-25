@@ -6,10 +6,12 @@
   const stage = document.querySelector('.buddy-stage');
   const root = document.documentElement;
   const pick = choices => choices[Math.floor(Math.random() * choices.length)];
-  function changeCap() {
-    root.dataset.cap = pick(['none','front','back'].filter(cap => cap !== root.dataset.cap));
-  }
-  changeCap();
+  // Keep one outfit through checks, navigation and back/forward restores.
+  window.addEventListener('pageshow', event => {
+    if (event.persisted) {
+      try { root.dataset.cap = sessionStorage.getItem('dnscare-cap') || 'none'; } catch {}
+    }
+  });
 
   let finishChange;
   function changeTheme(button, apply) {
@@ -61,7 +63,7 @@
   const ink = stage.querySelector('.doodle');
   const artist = stage.querySelector('.buddy-check .figure');
   const timers = new Set();
-  let frame, onScreen = false, nextDrawing = true;
+  let frame, cancelFit, onScreen = false, scene = 0;
 
   function later(ms, callback) {
     const timer = setTimeout(() => {
@@ -74,6 +76,7 @@
     timers.forEach(clearTimeout);
     timers.clear();
     cancelAnimationFrame(frame);
+    cancelFit?.();
     for (const el of [key,copy,artist,ink]) el?.getAnimations().forEach(a => a.cancel());
     stage.classList.remove('sitting','pasted','drawing');
     copy.classList.remove('flying');
@@ -139,18 +142,88 @@
     });
   }
 
+  // The same gesture plays backwards to put the cap on. The grip anchors
+  // both the cap band and the hand, even as the character ducks underneath.
+  // time, wrist x/y, cap angle, elbow x/y, knee bend, cap scale
+  const takeOff = [
+    [0,    89, 30,   0, 78, 48,  0, 1],
+    [.17,  68, 14,   0, 78, 37,  4, 1],
+    [.31,  68, -3,   0, 76, 28, 14, 1],
+    [.43,  91,  2,   8, 83, 34, 15, 1],
+    [.55, 105, 19,  26, 84, 46, 13, 1],
+    [.68,  98, 43,  63, 78, 58,  5, 1],
+    [.79,  85, 65,  94, 69, 65,  0, 1],
+    [.89,  56, 72, 125, 68, 69,  0, 0],
+    [1,    89, 30, 125, 78, 48,  0, 0]
+  ];
+
+  function changeCap(done) {
+    const from = root.dataset.cap || 'none';
+    const to = from === 'none' ? pick(['front','back'])
+      : pick(['none', from === 'front' ? 'back' : 'front']);
+    const turning = from !== 'none' && to !== 'none';
+    const torso = artist.querySelector('.torso');
+    const legs = artist.querySelector('.legs');
+    const arm = artist.querySelector('.arm path');
+    const hand = artist.querySelector('.hand');
+    const grip = artist.querySelector('.grip');
+    const cap = artist.querySelector('.cap');
+    const brim = cap.querySelector('.brim');
+    const paths = [legs,arm,hand].map(el => [el,el.getAttribute('d')]);
+    stage.classList.add('fitting');
+    cancelFit = () => {
+      stage.classList.remove('fitting');
+      for (const [el,d] of paths) el.setAttribute('d',d);
+      for (const el of [torso,cap,brim]) el.style.removeProperty('transform');
+      cancelFit = null;
+    };
+
+    const start = performance.now();
+    function pose(now) {
+      const t = Math.min(1, Math.max(0, (now-start)/1700));
+      // For a reversal, lift just clear of the head and swivel the brim.
+      const phase = turning ? Math.min(.31,t,1-t) : from === 'none' ? 1-t : t;
+      const i = takeOff.findIndex(row => row[0] >= phase && row[0] > 0);
+      const a = takeOff[i-1], b = takeOff[i];
+      const u = (phase-a[0])/(b[0]-a[0]);
+      const mix = u*u*(3-2*u);
+      const [,x,y,angle,ex,ey,bend,scale] = a.map((v,j) => v+(b[j]-v)*mix);
+      const direction = (from === 'none' ? to : from) === 'back' ? -1 : 1;
+      const turn = turning ? Math.max(0,Math.min(1,(t-.34)/.32)) : 0;
+      brim.style.transform = 'scaleX('+direction*Math.cos(turn*Math.PI)+')';
+      const held = phase >= .17;
+      cap.style.transform = held
+        ? `translate(${x-68}px,${y-14}px) rotate(${angle}deg) scale(${scale})` : 'none';
+      torso.style.transform = `translateY(${bend}px)`;
+      legs.setAttribute('d', `M49 ${75+bend}Q${48-bend} ${87+bend/2} 36 104M49 ${75+bend}Q${56+bend} ${89+bend/2} 64 103`);
+      arm.setAttribute('d', `M49 55Q${24+ex/2} ${(55+ey)/2+4} ${ex} ${ey}`);
+      hand.setAttribute('d', `M${ex} ${ey}Q${(ex+x)/2+4} ${(ey+y)/2} ${x} ${y}`);
+      grip.setAttribute('cx',x);
+      grip.setAttribute('cy',y);
+      if (t < 1) {
+        frame = requestAnimationFrame(pose);
+        return;
+      }
+      root.dataset.cap = to;
+      try { sessionStorage.setItem('dnscare-cap',to); } catch {}
+      cancelFit();
+      done();
+    }
+    pose(start);
+  }
+
   function scheduleIdle(ms) {
     if (!active()) return;
     later(ms, () => {
       if (finishChange || button.matches(':hover,:focus-visible')) return scheduleIdle(2500);
       reset();
-      if (ink && nextDrawing) draw();
+      const action = scene++ % 3;
+      if (artist && action === 0) changeCap(() => scheduleIdle(3700));
+      else if (ink && action === 1) draw();
       else {
-        changeCap();
         stage.classList.add('sitting');
         later(3900, () => { reset(); scheduleIdle(5200); });
       }
-      nextDrawing = !nextDrawing;
     });
   }
 
@@ -199,7 +272,7 @@
   }
   function resume() {
     reset();
-    scheduleIdle(4200);
+    scheduleIdle(scene === 0 ? 2000 : 4200);
   }
   input.addEventListener('input', typing);
   input.addEventListener('compositionend', typing);
