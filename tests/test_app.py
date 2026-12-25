@@ -7,7 +7,7 @@ from utils import RateLimiter
 
 
 def fake_check(**overrides):
-    def _run(domain, resolvers=None):
+    def _run(domain, resolvers=None, *, cache=False, refresh=False):
         return evaluated(domain, **overrides)
     return _run
 

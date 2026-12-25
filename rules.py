@@ -283,7 +283,7 @@ def rule_ttl(result):
     across resolvers is the best estimate of the configured value."""
     odd = []
     for k in ("A", "AAAA", "NS", "MX", "TXT", "CNAME"):
-        ttls = [o["ttl"] for o in outcomes(result, k)
+        ttls = [o.get("original_ttl", o["ttl"]) for o in outcomes(result, k)
                 if o["status"] == "OK" and o.get("ttl") is not None]
         if not ttls:
             continue

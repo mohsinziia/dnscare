@@ -14,17 +14,24 @@
           <span>Checked {{ r.checked_at|fmt_time }}</span>
           <span>Took {{ '%.1f'|format(r.duration_ms / 1000) }} s</span>
           <span>{{ r.resolvers|length }} resolvers</span>
+          {% if r.cache %}
+          <span>DNSCARE cache · {{ r.cache.hits }} of {{ r.cache.total }} primary queries served locally{% if r.cache.refresh %} · Refreshed{% endif %}</span>
+          {% endif %}
           {% if v.cname_target %}<span>Alias of <code>{{ v.cname_target }}</code></span>{% endif %}
         </div>
       </div>
       <div class="row">
         <a class="btn btn-secondary" href="{{ url_for('check', domain=r.domain) }}" data-loading-link="{{ r.domain_display }}">{{ icon('refresh') }}Check again</a>
+        <a class="btn btn-secondary" href="{{ url_for('check', domain=r.domain, fresh=1) }}" data-loading-link="{{ r.domain_display }}" title="Skip DNSCARE’s cache and ask the resolvers again">Refresh DNS</a>
       </div>
     </div>
   </div>
 </section>
 
 <div class="container grid-12 workspace">
+  {% if not snapshot %}
+  {% with mode='check', report=r %}{% include '_globe.html' %}{% endwith %}
+  {% endif %}
   <aside class="col-4 sidebar" aria-label="Actions and resolvers">
     <div class="card">
       <h2 class="side-title">Watch this domain</h2>
@@ -69,7 +76,7 @@
         {{ pill(m.meta) }}
         <div class="lat tone-{{ m.tone }}">
           <div class="lat-bar"><i style="width:{{ m.bar }}%"></i></div>
-          <span class="lat-val">{% if m.avg is not none %}{{ m.avg }} ms{% else %}No response{% endif %}</span>
+          <span class="lat-val">{% if m.avg is not none %}{{ m.avg }} ms{% elif m.cached %}Cached{% else %}No response{% endif %}</span>
         </div>
       </div>
       {% endfor %}
@@ -146,7 +153,7 @@
                   {% else %}<span class="none">{{ row.meta.empty }}</span>{% endif %}
                 </td>
                 <td data-label="TTL" class="r mono num">{% if row.o.ttl is not none %}{{ row.o.ttl }} s{% else %}<span class="none">—</span>{% endif %}</td>
-                <td data-label="Latency" class="r"><span class="lat-val tone-{{ row.latency_tone }}" style="color:var(--tone)">{{ row.o.latency_ms }} ms</span></td>
+                <td data-label="Latency" class="r"><span class="lat-val tone-{{ row.latency_tone }}" style="color:var(--tone)">{% if row.o.cached %}Cached{% else %}{{ row.o.latency_ms }} ms{% endif %}</span></td>
               </tr>
               {% endfor %}
               </tbody>

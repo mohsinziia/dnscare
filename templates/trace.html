@@ -53,6 +53,7 @@
     </div>
   </div>
 
+  {% with mode='trace', report=result %}{% include '_globe.html' %}{% endwith %}
   {# ── the path: one node per step plus the answer ── #}
   <ol class="path" aria-label="Resolution path">
     <li class="node node-start"><span class="node-kind">Your resolver</span><span class="node-sub">starts with no cache</span></li>

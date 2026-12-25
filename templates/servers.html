@@ -28,6 +28,7 @@
     <div><div class="banner-title">Nothing to analyze</div><div class="banner-body">{{ result.reason }}</div></div>
   </div>
   {% else %}
+  {% with mode='servers', report=result %}{% include '_globe.html' %}{% endwith %}
   {% set sm = status_meta(result.status) %}
   {% set serials = result.servers|map(attribute='serial')|reject('none')|unique|list %}
   {% set counts = {'error':0,'warning':0} %}
