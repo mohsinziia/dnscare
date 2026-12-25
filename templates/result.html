@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% from "_macros.html" import icon, pill, rec, copy, value, command %}
+{% from "_buddy.html" import buddy %}
 {% block title %}{{ r.domain_display }} — {{ r.status }}{% endblock %}
 
 {% block content %}
@@ -8,7 +9,15 @@
     <div class="row row-between" style="align-items:flex-start">
       <div>
         <p class="meta">{% if snapshot %}Saved snapshot{% else %}DNS check{% endif %}</p>
-        <h1 class="mono-heading" style="margin-top:var(--space-2)">{{ r.domain_display }}</h1>
+        <div class="buddy-title">
+          <h1 class="mono-heading" style="margin-top:var(--space-2)">{{ r.domain_display }}</h1>
+          {% if not snapshot %}
+          <div class="buddy-arrival">
+            {{ buddy('run') }}
+            {{ buddy('happy' if r.status == 'Healthy' else 'puzzled') }}
+          </div>
+          {% endif %}
+        </div>
         {% if r.domain_display != r.domain %}<p class="meta mono" style="margin-top:var(--space-1)">{{ r.domain }}</p>{% endif %}
         <div class="meta-row">
           <span>Checked {{ r.checked_at|fmt_time }}</span>

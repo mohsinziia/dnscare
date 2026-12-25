@@ -1,9 +1,10 @@
 {% extends "base.html" %}
+{% from "_buddy.html" import buddy %}
 {% block title %}Monitor{% endblock %}
 {% block content %}
 <section class="page-head"><div class="container">
   <div class="eyebrow">Browser monitoring</div>
-  <h1>Domain monitor</h1>
+  <div class="buddy-title"><h1>Domain monitor</h1> {{ buddy('watch') }}</div>
   <p class="lead">Keep this page open for scheduled checks. Your last 50 results per domain stay in this browser. Sleeping devices and inactive tabs can delay checks.</p>
 </div></section>
 <div class="container stack" style="padding-block:var(--space-10)">
