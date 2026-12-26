@@ -6,11 +6,10 @@
   const make = name => document.createElementNS(svg.namespaceURI, name);
 
   const R = 154;
-  const SPIN = 0.16;      // globe speed, radians per second
-  const REACH = 112;      // marker length when fully extended
-  const OUT = 2.4, HOLD = 1.6, BACK = 2.4, REST = 0.4;  // marker timing, seconds
+  const SPIN = 0.12;      // globe speed, radians per second
+  const OUT = 2.4, HOLD = 2.4, BACK = 2.4, REST = 0.4;  // marker timing, seconds
   const CYCLE = OUT + HOLD + BACK + REST;
-  const AIMS = [0, -0.28, 0.2, -0.12, 0.28];  // directions, radians from centre
+  const TILT = -22 * Math.PI / 180;  // same tilt as the drawing
   const BEAT = 56;        // width of one heartbeat
   const BEAT_SPEED = 26;  // trace speed, units per second
 
@@ -26,9 +25,44 @@
       const text = g.querySelector('text');
       const dx = Math.sign(text.getAttribute('x'));
       const dy = Math.sign(+text.getAttribute('y') + 10);
+      const [, x, y] = g.getAttribute('transform').match(/translate\((\S+) (\S+)\)/).map(Number);
       return { line: g.querySelector('path'), dot: g.querySelector('use'),
-               dx, dy, angle: Math.atan2(-dy, -dx), index: i };
+               x, y, dx, dy, index: i, cycle: null, place: null };
     });
+
+  // Where a place (lat, lon) sits on screen once the globe has turned by `turn`.
+  function project(place, turn) {
+    const r = R * Math.cos(place.lat), a = place.lon + turn;
+    const px = r * Math.sin(a);
+    const py = R * Math.sin(place.lat) + 0.16 * r * Math.cos(a);
+    return {
+      x: 270 + px * Math.cos(TILT) - py * Math.sin(TILT),
+      y: 220 + px * Math.sin(TILT) + py * Math.cos(TILT),
+      front: Math.cos(a)
+    };
+  }
+
+  // A random point on the globe that stays visible, inside the rim and reachable
+  // without the arm crossing the centre icon for as long as it is tracked.
+  function pickPlace(m, from) {
+    const turns = [0, 0.25, 0.5, 0.75, 1].map(k => SPIN * (from + k * (OUT + HOLD + BACK)));
+    const ex = m.x + m.dx * 43 - 270, ey = m.y + m.dy * 43 - 220;  // elbow, from centre
+    for (let n = 0; n < 2000; n++) {
+      // asin spreads the points evenly over the sphere instead of bunching at the poles.
+      const place = { lat: Math.asin(Math.random() * 2 - 1),
+                      lon: Math.random() * 2 * Math.PI };
+      const good = turns.every(turn => {
+        const p = project(place, turn);
+        const sx = p.x - 270, sy = p.y - 220;
+        const vx = sx - ex, vy = sy - ey;
+        const k = Math.max(0, Math.min(1, -(ex * vx + ey * vy) / (vx * vx + vy * vy)));
+        return p.front > 0.15 && Math.hypot(sx, sy) <= R - 14
+          && Math.hypot(ex + k * vx, ey + k * vy) > 58;
+      });
+      if (good) return place;
+    }
+    return null;  // no suitable point: stay pulled in until the next cycle
+  }
 
   // Centre icon: a repeating heartbeat that scrolls inside the lime circle.
   const icon = svg.querySelector('path[stroke-linejoin="round"]');
@@ -61,18 +95,23 @@
     });
 
     for (const m of markers) {
-      // Extend, hold, pull all the way back, then aim somewhere new.
+      // Extend to a place, follow it as the globe turns, pull back, pick another.
       const local = t + m.index * CYCLE / 4;
-      const s = local % CYCLE;
-      const length = REACH * (s < OUT ? ease(s / OUT)
+      const cycle = Math.floor(local / CYCLE);
+      const s = local - cycle * CYCLE;
+      if (cycle !== m.cycle) {
+        m.cycle = cycle;
+        m.place = pickPlace(m, t - s);
+      }
+      const reach = !m.place ? 0
+        : s < OUT ? ease(s / OUT)
         : s < OUT + HOLD ? 1
         : s < OUT + HOLD + BACK ? 1 - ease((s - OUT - HOLD) / BACK)
-        : 0);
-      // The direction only changes while the arm is fully pulled in.
-      const angle = m.angle + AIMS[(Math.floor(local / CYCLE) + m.index) % AIMS.length];
+        : 0;
+      const p = m.place ? project(m.place, SPIN * t) : { x: m.x, y: m.y };
       const ex = m.dx * 43, ey = m.dy * 43;
-      const tx = ex + length * Math.cos(angle);
-      const ty = ey + length * Math.sin(angle);
+      const tx = ex + (p.x - m.x - ex) * reach;
+      const ty = ey + (p.y - m.y - ey) * reach;
       m.line.setAttribute('d', `M${ex} ${ey}h${m.dx * 98}M${ex} ${ey}L${tx} ${ty}`);
       m.dot.setAttribute('x', tx);
       m.dot.setAttribute('y', ty);
