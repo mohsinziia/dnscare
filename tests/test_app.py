@@ -7,7 +7,7 @@ from utils import RateLimiter
 
 
 def fake_check(**overrides):
-    def _run(domain, resolvers=None):
+    def _run(domain, resolvers=None, *, cache=False, refresh=False):
         return evaluated(domain, **overrides)
     return _run
 
@@ -197,3 +197,17 @@ def test_supported_monitoring_intervals():
 def test_invalid_monitoring_intervals_default_to_15_minutes():
     for value in (None, "", "abc", "-5", "0", "10", "100"):
         assert app_module._interval(value) == 15
+
+
+def test_mascot_contexts_and_report_status(monkeypatch):
+    c = client(monkeypatch)
+    for url, pose in [("/", "check"), ("/monitor", "watch"), ("/servers", "servers"),
+                      ("/trace", "trace"), ("/check?domain=example.com", "happy")]:
+        html = c.get(url).get_data(as_text=True)
+        assert f'class="buddy buddy-{pose}"' in html
+        assert 'class="buddy buddy-remote"' in html
+
+    warning = client(monkeypatch, TXT=ok(["missing-spf"]))
+    assert b'buddy-puzzled' in warning.get("/check?domain=example.com").data
+    monkeypatch.setattr(app_module, "HOSTED", True)
+    assert b'buddy-watch' in c.get("/monitor").data

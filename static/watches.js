@@ -52,7 +52,7 @@
     form.querySelector('[type=submit]').disabled = true;
     notice.textContent = 'Checking ' + domain + '…';
     try {
-      const response = await fetch('/api/check?domain=' + encodeURIComponent(domain), {cache:'no-store'});
+      const response = await fetch('/api/check?fresh=1&domain=' + encodeURIComponent(domain), {cache:'no-store'});
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || 'Check failed.');
       const items = read();

@@ -8,6 +8,8 @@ from flask import (Flask, flash, jsonify, redirect, render_template, request,
 import authns
 import db
 import hierarchy
+from globe import globe
+import network_path  # Register local traceroute and trace import before the blueprint.
 import monitor
 import present
 from checker import run_check
@@ -17,6 +19,7 @@ from utils import (InvalidDomain, RateLimiter, ago, fmt_time, to_unicode,
                    validate_domain)
 
 app = Flask(__name__)
+app.register_blueprint(globe)
 app.secret_key = os.environ.get("DNSCARE_SECRET") or secrets.token_hex(16)
 app.json.sort_keys = False
 HOSTED = os.environ.get("VERCEL") == "1"
@@ -80,7 +83,7 @@ def check():
                                message="Manual checks are limited to 10 per minute "
                                        "so public resolvers are not hammered. "
                                        "Try again in a moment."), 429
-    result = run_check(domain)
+    result = run_check(domain, cache=True, refresh=request.args.get("fresh") == "1")
     return render_template("result.html", r=result, v=present.build_view(result),
                            watch=None if HOSTED else db.get_watch_by_domain(domain), snapshot=None)
 
@@ -164,7 +167,7 @@ def api_check():
         return jsonify(error=str(exc)), 400
     if _limited():
         return jsonify(error="Rate limit: 10 checks per minute."), 429
-    return jsonify(run_check(domain))
+    return jsonify(run_check(domain, cache=True, refresh=request.args.get("fresh") == "1"))
 
 
 # ---------------------------------------------------------------- monitor

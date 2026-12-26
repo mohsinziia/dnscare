@@ -1,12 +1,13 @@
 {% extends "base.html" %}
 {% from "_macros.html" import icon, pill, command %}
+{% from "_buddy.html" import buddy %}
 {% block title %}{{ 'Name servers · ' ~ result.domain if result else 'Name server analyzer' }}{% endblock %}
 
 {% block content %}
 <section class="page-head">
   <div class="container">
     <p class="meta">Authoritative servers</p>
-    <h1 style="margin-top:var(--space-2)">Name server analyzer</h1>
+    <div class="buddy-title"><h1 style="margin-top:var(--space-2)">Name server analyzer</h1> {{ buddy('servers') }}</div>
     <p class="lead" style="margin-top:var(--space-3)">Check whether your authoritative servers respond consistently. Each server receives three direct queries.</p>
     <form action="{{ url_for('servers_page') }}" method="get" class="add-form" style="margin-top:var(--space-6);max-width:620px" data-loading="Asking the name servers for {domain} directly…" novalidate>
       <div class="field">
@@ -28,6 +29,7 @@
     <div><div class="banner-title">Nothing to analyze</div><div class="banner-body">{{ result.reason }}</div></div>
   </div>
   {% else %}
+  {% with mode='servers', report=result %}{% include '_globe.html' %}{% endwith %}
   {% set sm = status_meta(result.status) %}
   {% set serials = result.servers|map(attribute='serial')|reject('none')|unique|list %}
   {% set counts = {'error':0,'warning':0} %}

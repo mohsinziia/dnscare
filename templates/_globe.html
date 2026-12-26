@@ -1,0 +1,66 @@
+{% set stops, token = map_report(mode, report) %}
+{% if stops %}
+{% set target = stops[-1][2] if stops[-1][0]=='Answer' else none %}
+{% set action = network_action(target) if target else none %}
+<section class="orbit col-12" data-rack="{{ url_for('static', filename='server-views.png') }}" data-mode="{{ mode }}" data-token="{{ token }}" aria-label="DNS globe" hidden>
+  <div class="orbit-sky">
+    <canvas tabindex="0" role="img" aria-label="Interactive globe. Drag or use the arrow keys to rotate the Earth."></canvas>
+    <div class="orbit-info" hidden><output aria-live="polite"></output><button type="button" aria-label="Close device details">×</button></div>
+    <span class="orbit-hint">↔ Drag to rotate</span>
+    <span class="orbit-caption">DNSCARE / GEO</span>
+    <button class="orbit-play" type="button" hidden>↻ Replay</button>
+  </div>
+  <div class="orbit-detail">
+    <div class="orbit-label">IP geolocation · Approximate</div>
+    <h2>{{ {'check':'Where does it resolve?', 'trace':'DNS referrals', 'servers':'Name server locations'}[mode] }}</h2>
+    <fieldset class="orbit-layers">
+      <legend class="sr-only">Globe layers</legend>
+      {% for key, label in [('paths','Lines'),('devices','Devices'),('steps','Steps'),('times','Times'),('cities','Cities')] %}
+      <label><input type="checkbox" checked data-layer="{{ key }}">{{ label }}</label>
+      {% endfor %}
+    </fieldset>
+    {% if action %}
+    <div class="route-tools" data-site="{{ config.get('DNSCARE_SITE', 'https://dnscare.vercel.app') }}" data-domain="{{ report.domain }}" data-action="{{ action }}" data-target="{{ target }}">
+      {% if action != 'import' %}<button type="button" class="btn btn-primary btn-sm route-start">Run traceroute</button>
+      {% elif hosted %}<button type="button" class="btn btn-primary btn-sm route-connect">Trace with local app</button>{% endif %}
+      <button type="button" class="btn btn-secondary btn-sm route-import" aria-expanded="false">Import traceroute</button>
+      <button type="button" class="btn btn-secondary btn-sm route-reset" hidden>Back to DNS</button>
+    </div>
+    <div class="route-entry" hidden>
+      <p>Run <code>traceroute -n {{ target }}</code> on your Mac or <code>tracert -d {{ target }}</code> on Windows. Paste the output from this network. The app receives the pasted text and maps only public IPs.</p>
+      <textarea class="input mono" rows="4" maxlength="12000" aria-label="Traceroute output" placeholder="Paste numeric traceroute output"></textarea>
+      <button class="btn btn-primary btn-sm route-submit" type="button">Map hops</button>
+    </div>
+    <p class="route-summary" role="status"></p>
+    {% endif %}
+    <ol>
+      {% for role, name, ip in [['Origin', 'Your network', '']] + stops %}
+      {% set timing = namespace(ms=none) %}
+      {% if mode == 'trace' and role not in ['Origin','Answer'] %}
+        {% for step in report.steps if step.server and step.server.ip == ip %}{% set timing.ms = step.latency_ms %}{% endfor %}
+      {% elif mode == 'servers' %}
+        {% for server in report.servers if server.name == name %}{% set timing.ms = server.avg_ms %}{% endfor %}
+      {% endif %}
+      <li data-role="{{ role }}" data-ip="{{ ip }}" data-step="{{ loop.index0 }}" data-time="{{ timing.ms if timing.ms != none else '' }}">
+        <button type="button" disabled>
+          <span><b>{{ loop.index0 }}</b>{{ role }}</span>
+          <strong>{{ name }}{% if ip %}<small>{{ ip }}{% if timing.ms != none %} · {{ timing.ms }} ms{% endif %}</small>{% endif %}</strong>
+          <em></em>
+        </button>
+      </li>
+      {% endfor %}
+    </ol>
+    <p class="orbit-status" role="status"></p>
+    <div class="orbit-actions">
+      <button class="btn btn-secondary btn-sm orbit-enable" type="button">Hide locations</button>
+      {% if mode == 'check' %}
+      <a class="btn btn-secondary btn-sm" href="{{ url_for('trace_page',domain=report.domain) }}" data-loading-kind="trace" data-loading-link="{{ report.domain }}">Trace DNS stages ↗</a>
+      {% endif %}
+    </div>
+    <p>Automatic mapping shares public IPs with <a href="https://ipwhois.io/" target="_blank" rel="noreferrer">IPWHOIS</a>.
+    {% if mode == 'check' %}One returned address is shown. A CDN may serve you elsewhere.
+    {% elif mode == 'trace' %}Lines show lookup order, not the packet route.
+    {% else %}Each server is queried separately. Anycast locations can vary.{% endif %}</p>
+  </div>
+</section>
+{% endif %}

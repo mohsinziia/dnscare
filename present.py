@@ -75,8 +75,8 @@ def _trace(result, key):
     for res in result["resolvers"]:
         o = result["records"][key].get(res["name"], {})
         lines.append(f"$ dig {qtype} {qname} @{res['ip']}")
-        lines.append(f";; resolver: {res['name']}  status: {o.get('status', '-')}  "
-                     f"latency: {o.get('latency_ms', '-')} ms")
+        timing = "DNSCARE cache" if o.get("cached") else f"latency: {o.get('latency_ms', '-')} ms"
+        lines.append(f";; resolver: {res['name']}  status: {o.get('status', '-')}  {timing}")
         if o.get("status") == "OK":
             for v in o["values"]:
                 shown = f'"{v}"' if qtype == "TXT" else v
@@ -115,18 +115,22 @@ def build_view(result):
     for res in resolvers:
         outs = [per[res["name"]] for per in result["records"].values() if res["name"] in per]
         fails = sum(1 for o in outs if o["status"] in FAIL)
-        lat = [o["latency_ms"] for o in outs if o["status"] not in FAIL and "latency_ms" in o]
+        lat = [o["latency_ms"] for o in outs if o["status"] not in FAIL
+               and not o.get("cached") and "latency_ms" in o]
         avg = int(sum(lat) / len(lat)) if lat else None
-        if res["name"] in failed:
+        cached = any(o.get("cached") for o in outs)
+        if cached and not fails and avg is None:
+            meta = {"tone": "success", "icon": "check-circle", "label": "Cached"}
+        elif res["name"] in failed:
             meta = {"tone": "error", "icon": "x-circle", "label": "Failed"}
         elif fails:
             meta = {"tone": "warning", "icon": "alert-triangle", "label": "Partial"}
         else:
             meta = {"tone": "success", "icon": "check-circle", "label": "Responding"}
         matrix.append({"resolver": res, "meta": meta, "avg": avg, "fails": fails,
-                       "total": len(outs),
+                       "total": len(outs), "cached": cached,
                        "tone": latency_tone(avg) if avg is not None else "error",
-                       "bar": min(100, max(4, int((avg or 3000) / 5)))})
+                       "bar": min(100, max(4, int(avg / 5))) if avg is not None else 0})
 
     cname = result["records"].get("CNAME", {})
     cname_target = next((v for o in cname.values() if o["status"] == "OK"

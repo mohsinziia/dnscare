@@ -1,6 +1,8 @@
 """DNS queries (dnspython) and result building. run_check() is the single
 entry point used by both the web UI and the monitoring scheduler."""
 import time
+from functools import lru_cache, partial
+from math import ceil
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
 import dns.exception
@@ -23,21 +25,46 @@ def _outcome(status, start, values=None, ttl=None, **extra):
     return out
 
 
-def query(name, rtype, resolver_ip):
+@lru_cache(maxsize=16)
+def _answers(resolver_ip):
+    # dnspython's thread-safe LRU keys omit the resolver. Isolate each provider
+    # so comparison checks never reuse one provider's answer for another.
+    return dns.resolver.LRUCache(max_size=512)
+
+
+def query(name, rtype, resolver_ip, *, cache=False, refresh=False):
     """Ask one resolver one question. Never raises (FR-9)."""
-    r = dns.resolver.Resolver(configure=False)   # ignore system settings
-    r.nameservers = [resolver_ip]
-    r.timeout = 1.5                              # per try
-    r.lifetime = TIMEOUT                         # total before giving up
     start = time.perf_counter()
     try:
-        ans = r.resolve(name, rtype)
+        answers = _answers(resolver_ip) if cache else None
+        ans = None
+        if answers is not None:
+            key = (dns.name.from_text(name), dns.rdatatype.from_text(rtype), dns.rdataclass.IN)
+            if refresh:
+                answers.flush(key)
+            else:
+                ans = answers.get(key)
+        hit = ans is not None
+        if not hit:
+            r = dns.resolver.Resolver(configure=False)
+            r.nameservers = [resolver_ip]
+            r.timeout = 1.5
+            r.lifetime = TIMEOUT
+            ans = r.resolve(name, rtype)
         if rtype == "TXT":                       # join the 255-byte chunks
             values = sorted(b"".join(rr.strings).decode("utf-8", "replace") for rr in ans)
         else:
             values = sorted(rr.to_text() for rr in ans)
         via_cname = rtype != "CNAME" and ans.canonical_name != ans.qname
-        return _outcome("OK", start, values, ans.rrset.ttl, via_cname=via_cname)
+        ttl = ans.rrset.ttl
+        if hit:
+            # Answer.expiration includes the shortest TTL in the CNAME chain.
+            remaining = max(0, min(ttl, ceil(ans.expiration - time.time())))
+            return _outcome("OK", start, values, remaining, via_cname=via_cname,
+                            cached=True, original_ttl=ttl)
+        if answers is not None and ttl > 0 and ans.expiration > time.time():
+            answers.put(key, ans)
+        return _outcome("OK", start, values, ttl, via_cname=via_cname)
     except dns.resolver.NXDOMAIN:
         return _outcome("NXDOMAIN", start)
     except dns.resolver.NoAnswer:
@@ -63,7 +90,7 @@ def _mx_hostnames(records):
     return sorted(hosts)[:MAX_MX_HOSTS]
 
 
-def _lookup_host(host, resolvers):
+def _lookup_host(host, resolvers, lookup):
     """R7 helper: A then AAAA for one MX host. Falls through to the next
     resolver only when one fails outright, so a single flaky resolver does
     not cause a false alarm."""
@@ -71,7 +98,7 @@ def _lookup_host(host, resolvers):
     for rtype in ("A", "AAAA"):
         out = None
         for res in resolvers:
-            out = query(host, rtype, res["ip"])
+            out = lookup(host, rtype, res["ip"])
             if out["status"] in DEFINITIVE:
                 break
         result[rtype] = out
@@ -80,23 +107,24 @@ def _lookup_host(host, resolvers):
     return host, result
 
 
-def run_check(domain, resolvers=None):
+def run_check(domain, resolvers=None, *, cache=False, refresh=False):
     """Run every query in parallel, build the result dict, apply the rules."""
     resolvers = resolvers or RESOLVERS
     started = time.perf_counter()
+    lookup = partial(query, cache=True, refresh=refresh) if cache else query
     specs = [(t, domain, t) for t in RECORD_TYPES]
     specs.append(("DMARC", f"_dmarc.{domain}", "TXT"))     # FR-6
     records = {key: {} for key, _, _ in specs}
 
     with ThreadPoolExecutor(max_workers=MAX_WORKERS) as pool:
-        futures = {pool.submit(query, qname, qtype, res["ip"]): (key, res["name"])
+        futures = {pool.submit(lookup, qname, qtype, res["ip"]): (key, res["name"])
                    for key, qname, qtype in specs for res in resolvers}
         for fut in as_completed(futures):
             key, rname = futures[fut]
             records[key][rname] = fut.result()
 
         hosts = _mx_hostnames(records)
-        mx_hosts = dict(pool.map(lambda h: _lookup_host(h, resolvers), hosts))
+        mx_hosts = dict(pool.map(lambda h: _lookup_host(h, resolvers, lookup), hosts))
 
     for key in records:                          # stable resolver order
         records[key] = {r["name"]: records[key][r["name"]] for r in resolvers}
@@ -110,4 +138,8 @@ def run_check(domain, resolvers=None):
         "records": records,
         "mx_hosts": mx_hosts,
     }
+    if cache:
+        primary = [out for by_resolver in records.values() for out in by_resolver.values()]
+        hits = sum(out.get("cached", False) for out in primary)
+        result["cache"] = {"hits": hits, "total": len(primary), "refresh": refresh}
     return evaluate(result)

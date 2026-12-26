@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% from "_macros.html" import icon, pill, rec, copy, command %}
+{% from "_buddy.html" import buddy %}
 {% block title %}{{ 'Trace ' ~ result.domain if result else 'Trace a lookup' }}{% endblock %}
 
 {% macro stage_pill(step) -%}
@@ -14,7 +15,7 @@
 <section class="page-head">
   <div class="container">
     <p class="meta">DNS hierarchy</p>
-    <h1 style="margin-top:var(--space-2)">Trace a lookup</h1>
+    <div class="buddy-title"><h1 style="margin-top:var(--space-2)">Trace a lookup</h1> {{ buddy('trace') }}</div>
     <p class="lead" style="margin-top:var(--space-3)">Follow a query from the root servers to the final answer. Inspect referrals, response times and flags at each step.</p>
 
     <form action="{{ url_for('trace_page') }}" method="get" class="add-form" style="margin-top:var(--space-6);max-width:720px" data-loading="Tracing {domain} from the root servers…" novalidate>
@@ -53,6 +54,7 @@
     </div>
   </div>
 
+  {% with mode='trace', report=result %}{% include '_globe.html' %}{% endwith %}
   {# ── the path: one node per step plus the answer ── #}
   <ol class="path" aria-label="Resolution path">
     <li class="node node-start"><span class="node-kind">Your resolver</span><span class="node-sub">starts with no cache</span></li>

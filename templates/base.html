@@ -1,3 +1,4 @@
+{% from "_buddy.html" import buddy %}
 {% from "_macros.html" import icon %}
 <!doctype html>
 <html lang="en">
@@ -14,8 +15,13 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
   <script>
     document.documentElement.classList.add('js');
+    try { document.documentElement.dataset.cap = sessionStorage.getItem('dnscare-cap') || 'none'; } catch (e) {}
     try { var t = localStorage.getItem('dnscare-theme'); if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t); } catch (e) {}
   </script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='globe.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='buddy.css') }}">
+  <script defer src="{{ url_for('static', filename='land.js') }}"></script>
+  <script defer src="{{ url_for('static', filename='globe.js') }}"></script>
   {% block head %}{% endblock %}
 </head>
 <body>
@@ -95,11 +101,19 @@
 
 <div class="loading" id="loading" role="status" aria-live="polite" hidden>
   <div class="loading-card">
+    <div class="buddy-track">
+      {{ buddy('run') }}
+      <canvas class="orbit-loader" aria-hidden="true" hidden></canvas>
+    </div>
     <div class="loading-title">{{ icon('loader', 'icon-lg spin') }}<span data-loading-text>Querying 4 public resolvers…</span></div>
-    <p class="meta" style="margin-top:var(--space-2)">Asking for A, AAAA, NS, MX, TXT, CNAME, SOA and DMARC records. This usually takes 2 to 5 seconds.</p>
+    <p class="meta" style="margin-top:var(--space-2)">Waiting for DNS replies. Some servers may take a few seconds.</p>
     <div class="skeleton" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
   </div>
 </div>
+<div class="buddy-change" aria-hidden="true" hidden>
+  {{ buddy('remote') }}
+</div>
+<script src="{{ url_for('static', filename='buddy.js') }}" defer></script>
 <script src="{{ url_for('static', filename='app.js') }}" defer></script>
 </body>
 </html>
