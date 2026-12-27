@@ -445,6 +445,7 @@
     const summary=panel.querySelector('.route-summary');
     const entry=panel.querySelector('.route-entry');
     const paste=tools.querySelector('.route-import');
+    const manual=tools.querySelector('.route-open-local');
     const start=tools.querySelector('.route-start');
     const submit=entry.querySelector('.route-submit');
     const os=entry.querySelector('select');
@@ -457,6 +458,7 @@
     const reset=tools.querySelector('.route-reset');
     function showEntry(visible) {
       entry.hidden=!visible;
+      if (manual && !visible) manual.hidden=true;
       paste.setAttribute('aria-expanded',String(visible));
       if (visible) os.focus({preventScroll:true});
     }
@@ -551,6 +553,11 @@
       timer=setTimeout(()=>fallback('No reply from the local report. Check the local window or import a route.'),16000);
     }
     if (connect) {
+      if (manual) manual.onclick=()=>{
+        cancelLink();
+        showEntry(false);
+        openReport();
+      };
       connect.onclick=async()=>{
         cancelLink();
         showEntry(false);
@@ -569,7 +576,8 @@
             fallback('DNSCare is running, but the system traceroute tool is missing. Install it and restart DNSCare, or import a route.');
           } else openReport();
         } catch {
-          fallback('Could not reach local DNSCare. Run python app.py on port '+new URL(localOrigin).port+' and allow local network access, or use the command below.');
+          if (manual) manual.hidden=false;
+          fallback('Could not verify DNSCare on port '+new URL(localOrigin).port+'. Start it with python app.py, then choose Open local report. You can also import a route below.');
         } finally {
           clearTimeout(timeout);
           connect.disabled=paste.disabled=false;
@@ -624,7 +632,7 @@
       const body=importing?{output:entry.querySelector('textarea').value,target:tools.dataset.target}
                           :{token:tools.dataset.action};
       if (importing && !body.output.trim()) {summary.textContent='Paste a trace first.';return;}
-      const controls=[connect,start,paste,submit,reset,enable].filter(Boolean);
+      const controls=[connect,manual,start,paste,submit,reset,enable].filter(Boolean);
       controls.forEach(btn=>btn.disabled=true);
       summary.textContent=importing?'Reading hops…':'Tracing from this device… Allow up to 40 seconds, plus location lookup.';
       try {

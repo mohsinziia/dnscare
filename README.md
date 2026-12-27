@@ -47,6 +47,8 @@ resolvers (campus Wi-Fi, firewalls). Try a phone hotspot.
 
 **Trace from this device** on the report globe measures IPv4 router hops from your computer. Start this version with `python app.py` on port 5000. Windows uses the built-in `tracert.exe`. macOS and Linux use `traceroute` (install it first if missing). Open the report on https://dnscare.vercel.app, allow local network access and pop-ups if prompted, then confirm **Trace and share** in the local report. You can also open http://127.0.0.1:5000 directly and choose **Run traceroute** without sharing results with the hosted tab.
 
+If the browser cannot check whether DNSCare is running, start the app and choose **Open local report**. This opens the confirmation window directly. You can also use **Import traceroute** without running the local app.
+
 The local app resolves the domain independently, so a CDN may return a different destination. Review the address before sharing. DNSCare sends public addresses to IPWHOIS for approximate locations. The shared result includes public addresses, timings and approximate locations. Private router addresses are omitted.
 
 **Import traceroute** works without a local server. Copy the command for your OS, run it in a terminal and paste the output from hop 1 into the form. The pasted text goes to DNSCare for parsing. Asterisks mean a router did not respond. The globe labels an unconfirmed destination separately. Live diagnostics stop after 30 hops or 40 seconds, then location lookup may take additional time.

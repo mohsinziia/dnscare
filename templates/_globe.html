@@ -23,7 +23,8 @@
     <p class="route-intro">Trace router hops from this device to <code>{{ target }}</code>. Use DNS trace to follow name server referrals.</p>
     <div class="route-tools" data-site="{{ config.DNSCARE_SITE }}" data-local="http://127.0.0.1:{{ config.DNSCARE_PORT }}" data-domain="{{ report.domain }}" data-action="{{ action }}" data-target="{{ target }}">
       {% if action != 'import' %}<button type="button" class="btn btn-primary btn-sm route-start">Run traceroute</button>
-      {% elif hosted %}<button type="button" class="btn btn-primary btn-sm route-connect">Trace from this device</button>{% endif %}
+      {% elif hosted %}<button type="button" class="btn btn-primary btn-sm route-connect">Trace from this device</button>
+      <button type="button" class="btn btn-secondary btn-sm route-open-local" hidden>Open local report</button>{% endif %}
       <button type="button" class="btn btn-secondary btn-sm route-import" aria-expanded="false">Import traceroute</button>
       <button type="button" class="btn btn-secondary btn-sm route-reset" hidden>Back to DNS</button>
     </div>
