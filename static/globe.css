@@ -84,3 +84,9 @@
   .orbit-sky {min-height:350px}
   .orbit li button {grid-template-columns:90px minmax(0,1fr)}
 }
+.orbit .route-entry {margin-top:14px;padding:14px;border:1px solid var(--border-default);border-radius:var(--radius-lg)}
+.orbit .route-entry select {margin:6px 0 10px;max-width:100%;font-size:13px}
+.route-command {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.route-command code {font:13px/1.5 var(--font-mono);overflow-wrap:anywhere;user-select:all}
+.orbit .route-summary {overflow-wrap:anywhere}
+.orbit[data-network] .route-intro {display:none}

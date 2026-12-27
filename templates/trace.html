@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% from "_macros.html" import icon, pill, rec, copy, command %}
 {% from "_buddy.html" import buddy %}
-{% block title %}{{ 'Trace ' ~ result.domain if result else 'Trace a lookup' }}{% endblock %}
+{% block title %}{{ 'Trace ' ~ result.domain if result else 'Trace a DNS lookup' }}{% endblock %}
 
 {% macro stage_pill(step) -%}
 {{ pill({'referral': {'tone':'info','icon':'info','label':'Referral'},
@@ -15,7 +15,7 @@
 <section class="page-head">
   <div class="container">
     <p class="meta">DNS hierarchy</p>
-    <div class="buddy-title"><h1 style="margin-top:var(--space-2)">Trace a lookup</h1> {{ buddy('trace') }}</div>
+    <div class="buddy-title"><h1 style="margin-top:var(--space-2)">Trace a DNS lookup</h1> {{ buddy('trace') }}</div>
     <p class="lead" style="margin-top:var(--space-3)">Follow a query from the root servers to the final answer. Inspect referrals, response times and flags at each step.</p>
 
     <form action="{{ url_for('trace_page') }}" method="get" class="add-form" style="margin-top:var(--space-6);max-width:720px" data-loading="Tracing {domain} from the root servers…" novalidate>

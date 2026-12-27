@@ -68,7 +68,7 @@
     <div class="card">
       <h2 class="side-title">How was it resolved?</h2>
       <p class="muted" style="font-size:14px">Follow the lookup from the root servers down to the authoritative server, step by step.</p>
-      <div class="alias"><a class="btn btn-secondary" href="{{ url_for('trace_page', domain=r.domain) }}" data-loading-link="{{ r.domain_display }}" data-loading-kind="trace">{{ icon('route') }}Trace the lookup</a></div>
+      <div class="alias"><a class="btn btn-secondary" href="{{ url_for('trace_page', domain=r.domain) }}" data-loading-link="{{ r.domain_display }}" data-loading-kind="trace">{{ icon('route') }}Trace the DNS lookup</a></div>
     </div>
 
     <div class="card">

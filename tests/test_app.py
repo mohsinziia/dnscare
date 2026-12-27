@@ -103,7 +103,7 @@ def test_due_domains(monkeypatch):
 
 def test_trace_page_form_and_validation(monkeypatch):
     c = client(monkeypatch)
-    assert b"Trace a lookup" in c.get("/trace").data
+    assert b"Trace a DNS lookup" in c.get("/trace").data
     bad = c.get("/trace?domain=10.0.0.1")
     assert bad.status_code == 400 and b"not an IP" in bad.data
     assert c.get("/api/trace?domain=").status_code == 400
