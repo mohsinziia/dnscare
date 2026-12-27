@@ -46,7 +46,7 @@
 <nav class="tools" aria-label="More DNS tools">
   <div class="container tool-grid">
     {% for endpoint, symbol, title, description in [
-        ('trace_page','route','Trace a lookup','Follow the path from root to answer.'),
+        ('trace_page','route','Trace a DNS lookup','Follow the path from root to answer.'),
         ('servers_page','server','Check name servers','Compare authority and zone data.'),
         ('monitor_page','eye','Monitor a domain','Track changes and review alerts.')] %}
     <a href="{{ url_for(endpoint) }}">

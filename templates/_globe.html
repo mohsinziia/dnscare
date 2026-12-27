@@ -20,18 +20,29 @@
       {% endfor %}
     </fieldset>
     {% if action %}
-    <div class="route-tools" data-site="{{ config.get('DNSCARE_SITE', 'https://dnscare.vercel.app') }}" data-domain="{{ report.domain }}" data-action="{{ action }}" data-target="{{ target }}">
+    <p class="route-intro">Trace router hops from this device to <code>{{ target }}</code>. Use DNS trace to follow name server referrals.</p>
+    <div class="route-tools" data-site="{{ config.DNSCARE_SITE }}" data-local="http://127.0.0.1:{{ config.DNSCARE_PORT }}" data-domain="{{ report.domain }}" data-action="{{ action }}" data-target="{{ target }}">
       {% if action != 'import' %}<button type="button" class="btn btn-primary btn-sm route-start">Run traceroute</button>
-      {% elif hosted %}<button type="button" class="btn btn-primary btn-sm route-connect">Trace with local app</button>{% endif %}
+      {% elif hosted %}<button type="button" class="btn btn-primary btn-sm route-connect">Trace from this device</button>{% endif %}
       <button type="button" class="btn btn-secondary btn-sm route-import" aria-expanded="false">Import traceroute</button>
       <button type="button" class="btn btn-secondary btn-sm route-reset" hidden>Back to DNS</button>
     </div>
+    <p class="route-summary" role="status">{% if not hosted and action == 'import' %}No local traceroute tool detected. Install traceroute and restart DNSCare, or import a route.{% endif %}</p>
     <div class="route-entry" hidden>
-      <p>Run <code>traceroute -n {{ target }}</code> on your Mac or <code>tracert -d {{ target }}</code> on Windows. Paste the output from this network. The app receives the pasted text and maps only public IPs.</p>
+      <label for="route-os">Run in a terminal on this device</label>
+      <select id="route-os" class="input">
+        <option value="tracert -d {{ target }}">Windows · PowerShell</option>
+        <option value="traceroute -n {{ target }}">macOS or Linux · Terminal</option>
+      </select>
+      <div class="route-command">
+        <code></code>
+        <button type="button" class="btn btn-secondary btn-sm route-copy">Copy command</button>
+      </div>
+      <p>Paste the output starting at hop 1. Only public addresses are mapped. The pasted text is sent to DNSCare.</p>
       <textarea class="input mono" rows="4" maxlength="12000" aria-label="Traceroute output" placeholder="Paste numeric traceroute output"></textarea>
       <button class="btn btn-primary btn-sm route-submit" type="button">Map hops</button>
     </div>
-    <p class="route-summary" role="status"></p>
+
     {% endif %}
     <ol>
       {% for role, name, ip in [['Origin', 'Your network', '']] + stops %}

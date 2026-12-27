@@ -4,7 +4,7 @@ DNSCare compares DNS records from Google, Cloudflare, Quad9 and OpenDNS. It expl
 
 ## Live website
 
-[Open DNSCare](https://dnscare.vercel.app) · [Deployment history](https://github.com/mohsinziia/dnscare/actions/workflows/deploy.yml)
+[Open DNSCare](https://dnscare.vercel.app) Â· [Deployment history](https://github.com/mohsinziia/dnscare/actions/workflows/deploy.yml)
 
 Every push to `main`, including a merged pull request, runs the tests and deploys the passing build to Vercel. Pull requests run tests only. The deployment job uses GitHub OIDC for short-lived access to the DNSCare project. The team, project and policy identifiers in the workflow are public configuration. No personal access token is needed.
 
@@ -40,6 +40,16 @@ Stop the server with Ctrl+C before running `python -m pytest -q` in the same ter
 
 If every query times out, your network probably blocks outbound port 53 to public
 resolvers (campus Wi-Fi, firewalls). Try a phone hotspot.
+
+## DNS lookup and network traceroute
+
+**Trace a DNS lookup** follows DNS referrals from the root through the TLD to the authoritative server. It runs on the website without a local installation.
+
+**Trace from this device** on the report globe measures IPv4 router hops from your computer. Start this version with `python app.py` on port 5000. Windows uses the built-in `tracert.exe`. macOS and Linux use `traceroute` (install it first if missing). Open the report on https://dnscare.vercel.app, allow local network access and pop-ups if prompted, then confirm **Trace and share** in the local report. You can also open http://127.0.0.1:5000 directly and choose **Run traceroute** without sharing results with the hosted tab.
+
+The local app resolves the domain independently, so a CDN may return a different destination. Review the address before sharing. DNSCare sends public addresses to IPWHOIS for approximate locations. The shared result includes public addresses, timings and approximate locations. Private router addresses are omitted.
+
+**Import traceroute** works without a local server. Copy the command for your OS, run it in a terminal and paste the output from hop 1 into the form. The pasted text goes to DNSCare for parsing. Asterisks mean a router did not respond. The globe labels an unconfirmed destination separately. Live diagnostics stop after 30 hops or 40 seconds, then location lookup may take additional time.
 
 ## Pages
 

@@ -19,6 +19,7 @@ from utils import (InvalidDomain, RateLimiter, ago, fmt_time, to_unicode,
                    validate_domain)
 
 app = Flask(__name__)
+app.config.update(DNSCARE_PORT=5000, DNSCARE_SITE="https://dnscare.vercel.app")
 app.register_blueprint(globe)
 app.secret_key = os.environ.get("DNSCARE_SECRET") or secrets.token_hex(16)
 app.json.sort_keys = False
@@ -245,5 +246,5 @@ def not_found(_):
 if __name__ == "__main__" and not HOSTED:
     # use_reloader=False so the scheduler does not start twice (PRD §10.6)
     monitor.start()
-    app.run(host="127.0.0.1", port=5000,
+    app.run(host="127.0.0.1", port=app.config["DNSCARE_PORT"],
             debug=os.environ.get("DNSCARE_DEBUG") == "1", use_reloader=False)

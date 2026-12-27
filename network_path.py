@@ -1,31 +1,64 @@
 """One bounded IPv4 diagnostic on the local machine, or import a user's trace."""
 from ipaddress import IPv4Address
 from pathlib import Path
+import os
 import re
+import shutil
 import subprocess
 from threading import Lock
 
 from flask import current_app, jsonify, request
 from itsdangerous import BadSignature, URLSafeTimedSerializer
 
-from globe import globe, public, map_ips, signer
+from globe import globe, public, map_ips
 from utils import RateLimiter
 
 budget = RateLimiter(limit=3, window=60)
 running = Lock()
-binary = Path("/usr/sbin/traceroute")
 MAX_HOPS = 30
+WINDOWS = os.name == "nt"
+
+
+def find_binary():
+    if WINDOWS:
+        return Path(os.environ.get("SystemRoot", r"C:\Windows")) / "System32" / "tracert.exe"
+    # Some shells omit sbin from PATH.
+    return Path(shutil.which("traceroute", path="/usr/bin:/usr/sbin:/bin:/sbin:/usr/local/bin:/opt/homebrew/bin")
+                or "/usr/sbin/traceroute")
+
+
+binary = find_binary()
 
 
 def route_signer():
     return URLSafeTimedSerializer(current_app.secret_key, salt="network-path")
 
 
-def local():
+def loopback():
     return (not current_app.jinja_env.globals["hosted"]
             and request.remote_addr in ("127.0.0.1", "::1")
-            and request.host.split(":")[0] in ("localhost", "127.0.0.1")
-            and binary.is_file())
+            and request.host.split(":")[0] in ("localhost", "127.0.0.1"))
+
+
+def local():
+    return loopback() and binary.is_file() and os.access(binary, os.X_OK)
+
+
+@globe.route("/api/route-support", methods=["GET", "OPTIONS"])
+def route_support():
+    """Only report capability. This endpoint never runs a trace."""
+    site = current_app.config["DNSCARE_SITE"]
+    if not loopback() or request.headers.get("Origin") != site:
+        return "", 403
+    response = jsonify(dnscare=True, available=local())
+    response.headers.update({
+        "Access-Control-Allow-Origin": site,
+        "Access-Control-Allow-Methods": "GET",
+        "Access-Control-Allow-Private-Network": "true",
+        "Vary": "Origin",
+        "Cache-Control": "no-store",
+    })
+    return response
 
 
 @globe.app_template_global()
@@ -65,10 +98,13 @@ def parse_trace(output, target):
 
 
 def measure(target):
+    # Windows sends three probes per hop and takes the timeout in milliseconds.
+    flags = (["-4", "-d", "-h", str(MAX_HOPS), "-w", "350"] if WINDOWS else
+             ["-n", "-q", "1", "-w", "1", "-m", str(MAX_HOPS)])
     try:
-        result = subprocess.run([str(binary), "-n", "-q", "1", "-w", "1",
-                                 "-m", str(MAX_HOPS), target],
-                                capture_output=True, timeout=35)
+        result = subprocess.run([str(binary), *flags, target],
+                                capture_output=True, timeout=40,
+                                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         output = result.stdout
     except subprocess.TimeoutExpired as exc:
         output = exc.stdout or b""
@@ -96,7 +132,8 @@ def traceroute():
             raise ValueError()
     except (BadSignature, ValueError):
         return jsonify(error="Refresh the DNS check to get a valid IPv4 destination."), 400
-    if not budget.allow(request.remote_addr):
+    client = request.headers.get("x-vercel-forwarded-for") if current_app.jinja_env.globals["hosted"] else None
+    if not budget.allow(client or request.remote_addr):
         return jsonify(error="Please wait a minute before tracing again."), 429
     if importing:
         output = data["output"]
@@ -113,6 +150,8 @@ def traceroute():
             running.release()
     hops = parse_trace(output, target)
     if not hops:
+        if not importing:
+            return jsonify(error="No usable hops returned. Try importing the command output instead."), 422
         return jsonify(error="No hops found. Try pasting numeric traceroute output starting at hop 1."), 422
     reached = hops[-1]["state"] == "destination"
     ips = [hop["ip"] for hop in hops if hop["ip"]]

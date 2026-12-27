@@ -446,14 +446,25 @@
     const entry=panel.querySelector('.route-entry');
     const paste=tools.querySelector('.route-import');
     const start=tools.querySelector('.route-start');
-    const submit=entry.querySelector('button');
+    const submit=entry.querySelector('.route-submit');
+    const os=entry.querySelector('select');
+    os.selectedIndex=/Windows/i.test(navigator.userAgent)?0:1;
+    os.onchange=()=>{
+      entry.querySelector('code').textContent=os.value;
+      entry.querySelector('.route-copy').dataset.copy=os.value;
+    };
+    os.onchange();
     const reset=tools.querySelector('.route-reset');
     function showEntry(visible) {
       entry.hidden=!visible;
       paste.setAttribute('aria-expanded',String(visible));
-      if (visible) entry.querySelector('textarea').focus();
+      if (visible) os.focus({preventScroll:true});
     }
-    paste.onclick=()=>showEntry(entry.hidden);
+    paste.onclick=()=>{
+      cancelLink();
+      summary.textContent='';
+      showEntry(entry.hidden);
+    };
     function switchMode(route) {
       info.hidden=true;
       controller?.abort();
@@ -470,6 +481,7 @@
       list.scrollTop=0;
     }
     reset.onclick=()=>{
+      cancelLink();
       switchMode(false);
       list.replaceChildren(...original.cloneNode(true).children);
       rows=[...list.querySelectorAll('button')];
@@ -478,7 +490,7 @@
       active=false;
       toggle();
     };
-    function showRoute(data) {
+    function showRoute(data, target=tools.dataset.target) {
       switchMode(true);
       router.src=new URL('router-views.png',rack.src).href;
       const [origin,...points]=data.locations;
@@ -505,65 +517,99 @@
         const address=hop.ip || (hop.state==='timeout'?'No reply':'Private network');
         add(role,hop.ttl,address,hop.ip?points.shift():null,false,hop.latency);
       }
-      if (!data.reached) add('Answer','?',tools.dataset.target,points.shift(),true);
+      if (!data.reached) add('Answer','?',target,points.shift(),true);
       rows=[...list.querySelectorAll('button')];
       summary.textContent=(data.reached?'Destination reached':'Partial route · dotted guide to unconfirmed target')+
         ' · '+data.hops.length+' hops. Dashed arcs skip unmapped hops. Times are round trips.';
       display(network);
     }
-    // The deployed page can receive one result, but cannot start a probe.
-    // The local report resolves the name itself and requires a local button click.
     const connect=tools.querySelector('.route-connect');
-    const localOrigin='http://127.0.0.1:5050';
-    const site=tools.dataset.site;
-    const domain=tools.dataset.domain;
-    let returnResult=null;
+    const {site,domain,local:localOrigin,target}=tools.dataset;
+    let returnResult=null, child=null, timer, confirmedTarget, retryPopup=false;
+    function cancelLink() {
+      clearTimeout(timer);
+      child=null;
+      confirmedTarget=null;
+    }
+    function fallback(message) {
+      cancelLink();
+      summary.textContent=message;
+      showEntry(true);
+    }
+    function openReport() {
+      const url=new URL('/check',localOrigin);
+      url.searchParams.set('domain',domain);
+      url.searchParams.set('preferred',target);
+      url.hash='return-route';
+      child=window.open(url.href,'_blank','popup,width=950,height=820');
+      retryPopup=!child;
+      if (!child) {
+        fallback('Allow pop-ups, then click Trace from this device again. You can also import the output below.');
+        return;
+      }
+      summary.textContent='Waiting for the local DNS report…';
+      timer=setTimeout(()=>fallback('No reply from the local report. Check the local window or import a route.'),16000);
+    }
     if (connect) {
-      let child=null, timer;
-      connect.onclick=()=>{
-        const url=new URL('/check',localOrigin);
-        url.searchParams.set('domain',domain);
-        url.searchParams.set('preferred',tools.dataset.target);
-        url.hash='return-route';
-        child=window.open(url.href,'_blank','popup,width=950,height=820');
-        summary.textContent=child?'Confirm the trace in the local DNSCARE window. Start DNSCARE on port 5050 if it is unavailable.':'Allow this popup or import a trace.';
-        clearTimeout(timer);
-        timer=setTimeout(()=>{
-          child=null;
-          summary.textContent='Local link expired. Reconnect or import a trace.';
-        },120000);
+      connect.onclick=async()=>{
+        cancelLink();
+        showEntry(false);
+        if (retryPopup) { openReport(); return; }
+        connect.disabled=paste.disabled=true;
+        summary.textContent='Checking for DNSCare on this device…';
+        const check=new AbortController();
+        const timeout=setTimeout(()=>check.abort(),6000);
+        try {
+          const response=await fetch(localOrigin+'/api/route-support',{
+            signal:check.signal, credentials:'omit',cache:'no-store',redirect:'error'
+          });
+          const support=await response.json();
+          if (!response.ok || !support.dnscare) throw new Error();
+          if (!support.available) {
+            fallback('DNSCare is running, but the system traceroute tool is missing. Install it and restart DNSCare, or import a route.');
+          } else openReport();
+        } catch {
+          fallback('Could not reach local DNSCare. Run python app.py on port '+new URL(localOrigin).port+' and allow local network access, or use the command below.');
+        } finally {
+          clearTimeout(timeout);
+          connect.disabled=paste.disabled=false;
+        }
       };
       window.addEventListener('message',event=>{
         if (!child || event.source!==child || event.origin!==localOrigin) return;
         const msg=event.data;
-        if (msg?.domain!==domain) return;
-        if (msg.target!==tools.dataset.target) {
+        if (msg?.domain!==domain || typeof msg.target!=='string') return;
+        if (msg.type==='dns-ready') {
+          confirmedTarget=msg.target;
+          child.postMessage({type:'dns-confirm',domain,target},localOrigin);
+          summary.textContent=(confirmedTarget!==target?'Local DNS chose '+confirmedTarget+'. ':'')+
+            'Review the address and click Trace and share in the local window.';
           clearTimeout(timer);
-          child=null;
-          summary.textContent='Local DNS returned a different IP. Use the local report to trace that address.';
-          return;
-        }
-        if (msg.type==='dns-ready') child.postMessage({type:'dns-confirm',domain},localOrigin);
-        if (msg.type==='dns-route' && Array.isArray(msg.result?.hops) && Array.isArray(msg.result.locations)) {
-          clearTimeout(timer);
-          child=null;
-          showRoute(msg.result);
-          summary.textContent+=' Received from your Mac.';
+          timer=setTimeout(()=>fallback('Local link expired. Reconnect or import a trace.'),120000);
+        } else if (msg.type==='dns-route' && msg.target===confirmedTarget &&
+                   Array.isArray(msg.result?.hops) && Array.isArray(msg.result.locations) &&
+                   msg.result.locations.length===1+msg.result.hops.filter(h=>h.ip).length+(msg.result.reached?0:1)) {
+          cancelLink();
+          showRoute(msg.result,msg.target);
+          summary.textContent+=' Measured on this device to '+msg.target+
+            (msg.target===target?'.':' (local DNS returned a different address).');
         }
       });
     } else if (start && location.hash==='#return-route' && window.opener) {
       const parentWindow=window.opener;
-      const report={domain,target:tools.dataset.target};
+      const report={domain,target};
       function confirm(event) {
         if (event.source!==parentWindow || event.origin!==site ||
             event.data?.type!=='dns-confirm' || event.data.domain!==domain) return;
         window.removeEventListener('message',confirm);
         start.textContent='Trace and share';
-        summary.textContent='Send your public IP, public hop IPs, timings and approximate locations to '+site+' for this report. Private addresses are excluded.';
+        summary.textContent=(event.data.target!==target?'Local DNS returned a different address. ':'')+
+          'Trace to '+target+' and share public addresses, timings and approximate locations with '+site+'? Private addresses are excluded.';
         paste.hidden=true;
+        start.scrollIntoView({block:'center'});
         returnResult=result=>{
           parentWindow.postMessage({...report,type:'dns-route',result},site);
-          summary.textContent+=' Sent to the DNSCARE tab.';
+          summary.textContent+=' Sent to the DNSCare tab.';
           returnResult=null;
           start.textContent='Run traceroute';
           paste.hidden=false;
@@ -573,13 +619,14 @@
       parentWindow.postMessage({...report,type:'dns-ready'},site);
     }
     async function trace(importing) {
+      cancelLink();
       const share=returnResult;
       const body=importing?{output:entry.querySelector('textarea').value,target:tools.dataset.target}
                           :{token:tools.dataset.action};
       if (importing && !body.output.trim()) {summary.textContent='Paste a trace first.';return;}
       const controls=[connect,start,paste,submit,reset,enable].filter(Boolean);
       controls.forEach(btn=>btn.disabled=true);
-      summary.textContent=importing?'Reading hops…':'Tracing from this Mac… Allow up to 35 seconds, plus location lookup.';
+      summary.textContent=importing?'Reading hops…':'Tracing from this device… Allow up to 40 seconds, plus location lookup.';
       try {
         const response=await fetch('/api/traceroute',{method:'POST',
           headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
@@ -588,9 +635,10 @@
           showRoute(data);
           if (!importing && share) share(data);
         }
+        else if (!importing) fallback(data.error);
         else summary.textContent=data.error;
       } catch {
-        summary.textContent='Could not load the route. Check the connection and retry.';
+        fallback('Could not load the route. Check the connection or import a trace.');
       } finally {controls.forEach(btn=>btn.disabled=false);}
     }
     if (start) start.onclick=()=>trace(false);
